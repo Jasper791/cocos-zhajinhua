@@ -457,11 +457,34 @@ cc.Class({
 	},
 
 	onCompareClick: function () {
+		// ========== 部署校验标记: 如果连这一行都没打印出来, 说明当前运行的不是这份修复过的文件
+		//            (很可能是缓存/未重新构建/加载了旧版脚本), 请优先排查部署而不是代码逻辑 ==========
+		console.log('[SZOperate.onCompareClick] ENTER v2026-BUILD-CHECK');
+		// ========== 诊断修复: 之前整个函数体没有顶层 try/catch, 一旦中途抛出未捕获异常,
+		//            vConsole 默认不拦截"未被 try/catch 包裹的运行时异常", 界面和日志都毫无痕迹,
+		//            表现就是"点击比牌完全无反应"却连红色报错都看不到. 现在统一兜底并打印完整堆栈. ==========
+		try {
+			this._onCompareClickImpl();
+		} catch (e) {
+			console.error('[SZOperate.onCompareClick] 顶层异常(点击比牌无反应的真实原因很可能在这里):', e && e.stack ? e.stack : e);
+			try { Global.DialogManager.addTipDialog('比牌操作异常, 请稍后重试'); } catch(_) {}
+		}
+	},
+
+	_onCompareClickImpl: function () {
 		var myChair = SZModel.getMyChairID();
 		console.log('[SZOperate.CLICK COMPARE(邀请)] chair=' + myChair + ', uid=' + SZModel.getMyUid());
 		let szMainLogic = this.node.parent && this.node.parent.getComponent && this.node.parent.getComponent('SZMainDialog');
-		let canCompareArray = SZModel.getCanCompareChairIDs().filter(function(cid) { return cid !== SZModel.getMyChairID(); });
+		// ========== 修复: 未判空直接调用, 若该版本 SZModel 没有此方法会直接抛异常,
+		//            点击按钮后整个函数中断, 界面上任何提示都不会出现 ==========
+		let rawCanCompare = (SZModel.getCanCompareChairIDs && typeof SZModel.getCanCompareChairIDs === 'function')
+			? SZModel.getCanCompareChairIDs() : [];
+		let canCompareArray = (rawCanCompare || []).filter(function(cid) { return cid !== SZModel.getMyChairID(); });
+		console.log('[SZOperate.onCompareClick] rawCanCompare=', JSON.stringify(rawCanCompare),
+			'canCompareArray(排除自己)=', JSON.stringify(canCompareArray),
+			'myChair=', myChair);
 		if (canCompareArray.length === 0) {
+			console.warn('[SZOperate.onCompareClick] canCompareArray 为空, 弹出"当前没有可比牌的玩家"提示并直接返回(按钮显示条件与此处判定可能不一致)');
 			Global.DialogManager.addTipDialog('当前没有可比牌的玩家');
 			return;
 		}
@@ -471,51 +494,53 @@ cc.Class({
 		if (bgNode) { try { bgNode.active = true; } catch(_) {} }
 		let compareTpl  = cc.find('Compare', this.node);
 		if (!compareTpl) {
-			// ---- 情况 B: 预制体 Compare 模板也缺失(常见) → 退化到单选弹框:
-			//      只剩一个合法比牌目标(最常见 2P 炸金花)时直接发起, 否则请用户直接点击对方头像.
-			if (canCompareArray.length === 1) {
-				Global.DialogManager.addPopDialog('确定和 '+this._chairNickname(canCompareArray[0])+' 比牌?',
-					(function(target){ return function() { this.compare(target); }; })(canCompareArray[0]).bind(this),
-					function() { this.cancelCompare(); }.bind(this));
-				return;
-			}
-			// 多个目标: 把合法的 headNode 注册临时 touch 作为比牌目标选择 (并带高亮)
-			Global.DialogManager.addTipDialog('请点击对方玩家头像发起比牌(无 Compare 模板, 走头像选择)');
-			if (!szMainLogic) { return; }
-			this._pendingCompare = true;
-			this._tmpCompareCleanup = [];
-			var self = this;
-			for (var i = 0; i < canCompareArray.length; ++i) {
-				(function (cid) {
-					var hNode = szMainLogic.getHeadNodeByChairID(cid);
-					if (!hNode) { return; }
-					var origColor = hNode.color || cc.Color.WHITE;
-					hNode.color = new cc.Color(255, 230, 120);
-					var handler = function () {
-						hNode.color = origColor;
-						self._clearTempCompare();
-						self.compare(cid);
-					};
-					hNode.on(cc.Node.EventType.TOUCH_START, handler, self, true);
-					self._tmpCompareCleanup.push({node: hNode, handler: handler, orig: origColor});
-				})(canCompareArray[i]);
-			}
+			this._fallbackTargetSelect(canCompareArray, szMainLogic);
 			return;
 		}
 		// ---- 情况 A(有模板): 正常在每个合法目标上方 instantiate 一个 Compare 小按钮, 点击即比牌 ----
 		if (!this.compareNodeArray) { this.compareNodeArray = []; }
 		let selfPos = this.node.getPosition();
+		let spawnedCount = 0;
+		console.log('[SZOperate.onCompareClick] 情况A: 找到 Compare 模板, this.node.active=' + this.node.active
+			+ ', this.node.opacity=' + this.node.opacity + ', selfPos=' + JSON.stringify(this.node.getPosition()));
 		for (var j = 0; j < canCompareArray.length; ++j) {
 			let chairID = canCompareArray[j];
 			try {
 				let headNode = szMainLogic ? szMainLogic.getHeadNodeByChairID(chairID) : null;
-				if (!headNode) { continue; }
+				if (!headNode) {
+					console.warn('[SZOperate.onCompareClick] 未找到 chairID=' + chairID + ' 的头像节点(szMainLogic=' + !!szMainLogic + '), 跳过生成比牌按钮');
+					continue;
+				}
 				let headNodePos = headNode.getPosition();
 				let node = cc.instantiate(compareTpl);
 				node.parent = this.node;
 				node.active = true;
-				node.setPosition(cc.v2(headNodePos.x-selfPos.x, headNodePos.y-selfPos.y));
+				// ========== 关键修复(点击比牌无反应的真实根因): ==========
+				//   headNode.getPosition() 是"相对于头像自己父节点"的本地坐标,
+				//   而生成的比牌按钮挂在 this.node(Operate 节点) 下面.
+				//   若头像节点和 Operate 节点不是同一个父节点(常见, 头像通常单独挂在
+				//   Heads/PlayerArea 容器下), 直接用两边的本地坐标相减是没有意义的,
+				//   算出来的坐标会把按钮甩到屏幕外或叠在别的东西底下——按钮其实生成了,
+				//   只是完全看不到、点不到, 表现就是"点比牌毫无反应".
+				//   正确做法: 头像本地坐标 -> 世界坐标 -> 再转换到 this.node 的本地坐标系.
+				var localPos;
+				try {
+					var worldPos = headNode.convertToWorldSpaceAR(cc.v2(0, 0));
+					localPos = (typeof this.node.convertToNodeSpaceAR === 'function')
+						? this.node.convertToNodeSpaceAR(worldPos)
+						: cc.v2(headNodePos.x-selfPos.x, headNodePos.y-selfPos.y);
+				} catch (posErr) {
+					console.error('[SZOperate.onCompareClick] 坐标转换失败, 回退旧算法(可能定位不准):', posErr);
+					localPos = cc.v2(headNodePos.x-selfPos.x, headNodePos.y-selfPos.y);
+				}
+				node.setPosition(localPos);
 				this.compareNodeArray.push(node);
+				++spawnedCount;
+				console.log('[SZOperate.onCompareClick] 已生成比牌按钮 chairID=' + chairID
+					+ ', headNodePos(头像本地坐标)=' + JSON.stringify(headNodePos)
+					+ ', 转换后的最终本地坐标=' + JSON.stringify(node.getPosition())
+					+ ', node.active=' + node.active + ', node.opacity=' + node.opacity
+					+ ', node.scale=' + node.scale + ', node.parent.active=' + (node.parent && node.parent.active));
 				/* jshint loopfunc: true */
 				(function (cid) {
 					node.on(cc.Node.EventType.TOUCH_START, function() { selfCompare.call(this, cid); }.bind(this));
@@ -524,8 +549,57 @@ cc.Class({
 				console.error('[SZOperate.onCompareClick] spawn compare button err chairID=', chairID, e);
 			}
 		}
+		// ========== 修复"点击比牌页面没有反应": 上面循环因 szMainLogic 缺失/头像节点找不到
+		//            等原因一个按钮都没生成时, 之前会直接静默 return, 用户点击后界面完全无变化.
+		//            现在退化到情况B的选择方式, 保证用户至少能看到弹框/提示, 而不是死寂无反应. ==========
+		if (spawnedCount === 0) {
+			console.warn('[SZOperate.onCompareClick] Compare模板存在但未能生成任何比牌按钮(spawnedCount=0), 退化到头像选择/直接确认弹框方式');
+			this._fallbackTargetSelect(canCompareArray, szMainLogic);
+			return;
+		}
 		var self = this;
 		function selfCompare(cid) { self.compare(cid); }
+	},
+
+	/**
+	 * 比牌目标选择兜底方式(原"情况B"逻辑抽出为独立方法, 供 Compare 模板缺失
+	 * 或模板存在但未能实际生成任何按钮时复用):
+	 *   - 只有一个合法目标: 直接弹确认框
+	 *   - 多个合法目标: 提示 + 给每个可选头像注册临时高亮 touch
+	 */
+	_fallbackTargetSelect: function (canCompareArray, szMainLogic) {
+		console.log('[SZOperate._fallbackTargetSelect] targets=', JSON.stringify(canCompareArray));
+		if (canCompareArray.length === 1) {
+			console.log('[SZOperate._fallbackTargetSelect] 单目标, 弹出确认框: target=', canCompareArray[0]);
+			Global.DialogManager.addPopDialog('确定和 '+this._chairNickname(canCompareArray[0])+' 比牌?',
+				(function(target){ return function() { this.compare(target); }; })(canCompareArray[0]).bind(this),
+				function() { this.cancelCompare(); }.bind(this));
+			return;
+		}
+		// 多个目标: 把合法的 headNode 注册临时 touch 作为比牌目标选择 (并带高亮)
+		Global.DialogManager.addTipDialog('请点击对方玩家头像发起比牌');
+		if (!szMainLogic) {
+			console.error('[SZOperate._fallbackTargetSelect] szMainLogic(SZMainDialog组件)未找到, 无法注册头像点击, 请检查 Operate 节点是否为主对话框直接子节点');
+			return;
+		}
+		this._pendingCompare = true;
+		this._tmpCompareCleanup = [];
+		var self = this;
+		for (var i = 0; i < canCompareArray.length; ++i) {
+			(function (cid) {
+				var hNode = szMainLogic.getHeadNodeByChairID(cid);
+				if (!hNode) { return; }
+				var origColor = hNode.color || cc.Color.WHITE;
+				hNode.color = new cc.Color(255, 230, 120);
+				var handler = function () {
+					hNode.color = origColor;
+					self._clearTempCompare();
+					self.compare(cid);
+				};
+				hNode.on(cc.Node.EventType.TOUCH_START, handler, self, true);
+				self._tmpCompareCleanup.push({node: hNode, handler: handler, orig: origColor});
+			})(canCompareArray[i]);
+		}
 	},
 
 	_chairNickname: function (chairID) {

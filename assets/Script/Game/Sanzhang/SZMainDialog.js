@@ -545,15 +545,15 @@ cc.Class({
 				var extra = Number(extraWaitSec) || 0.3;
 				cmp.waitCompareDone(function () {
 					try {
-						setTimeout(function(){ try { fn(); } catch(_){} }, Math.floor((left>0?0:left) + extra*1000) );
-					} catch(_) { try { fn(); } catch(__) {} }
+						setTimeout(function(){ try { fn(); } catch(e){ console.error('[SZMainDialog._runAfterCompareIfNeeded] fn() err (async):', e); } }, Math.floor((left>0?0:left) + extra*1000) );
+					} catch(_) { try { fn(); } catch(e){ console.error('[SZMainDialog._runAfterCompareIfNeeded] fn() err (fallback):', e); } }
 				});
 				return;
 			}
 		} catch(e) {
 			console.warn('[SZMainDialog._runAfterCompareIfNeeded] fallback err:', e);
 		}
-		try { fn(); } catch(_) {}
+		try { fn(); } catch(e){ console.error('[SZMainDialog._runAfterCompareIfNeeded] fn() err (sync):', e); }
 	},
 
 	/**
@@ -1200,8 +1200,8 @@ cc.Class({
 					console.log('[SZMainDialog] GAME_END_PUSH received, haveResult=', haveResult,
 						'isArray=', Array.isArray(msg.data.result),
 						'len=', Array.isArray(msg.data.result) ? msg.data.result.length : 'N/A',
-						'winMost=', this._safeStringify(msg.data.winMost, 3),
-						'loseMost=', this._safeStringify(msg.data.loseMost, 3),
+						'winMost=', selfEnd._safeStringify(msg.data.winMost, 3),
+						'loseMost=', selfEnd._safeStringify(msg.data.loseMost, 3),
 						'hasCreater=', !!(msg.data.creater && msg.data.creater.uid));
 					if (haveResult) {
 						msg.data.enterHall = selfEnd.enterHall.bind(selfEnd);
@@ -1228,8 +1228,19 @@ cc.Class({
 					}
 				}
 				else {
-					for (let node of cc.find('CuopaiNode', this.node).children) {
-						node.destroy();
+					// ========== 修复: cc.find 可能取不到 CuopaiNode (节点被提前销毁/时序问题),
+					//            直接 .children 会抛 TypeError 且未被捕获, 中断后续消息处理 ==========
+					try {
+						var cuopaiNodeTurn = cc.find('CuopaiNode', this.node);
+						if (cuopaiNodeTurn) {
+							for (let node of cuopaiNodeTurn.children) {
+								node.destroy();
+							}
+						} else {
+							console.warn('[SZMainDialog] GAME_TURN_PUSH: CuopaiNode 未找到, 跳过清理');
+						}
+					} catch (e) {
+						console.error('[SZMainDialog] GAME_TURN_PUSH 清理 CuopaiNode 异常:', e);
 					}
 				}
 			}
@@ -1343,8 +1354,23 @@ cc.Class({
 				}, 0.2);
 			}
 			else if(msg.type === SZProto.GAME_RESULT_PUSH) {
-				for (let node of cc.find('CuopaiNode', this.node).children) {
-					node.destroy();
+				// ========== 关键修复: "局数打满后不弹结算弹窗也不退房" 根因 ==========
+				//   cc.find('CuopaiNode', this.node) 之前没有判空/try-catch, 一旦此刻取不到该节点
+				//   (节点被提前销毁/场景时序问题), .children 会抛出未被捕获的 TypeError,
+				//   导致本分支在执行到下面 _armFinalSettlementWatchdog() 之前就整体中断退出——
+				//   兜底总结算的看门狗永远不会被挂上, 玩家会卡死在牌桌画面(既无结算弹窗也不回大厅)。
+				//   现在判空 + try/catch, 保证即使清理失败也不影响后续结算流程继续执行。
+				try {
+					var cuopaiNodeResult = cc.find('CuopaiNode', this.node);
+					if (cuopaiNodeResult) {
+						for (let node of cuopaiNodeResult.children) {
+							node.destroy();
+						}
+					} else {
+						console.warn('[SZMainDialog] GAME_RESULT_PUSH: CuopaiNode 未找到, 跳过清理');
+					}
+				} catch (e) {
+					console.error('[SZMainDialog] GAME_RESULT_PUSH 清理 CuopaiNode 异常 (不阻断后续结算流程):', e);
 				}
 				// ===== 修复: 开牌阶段强制刷新所有 SZCards, 显示手牌正面和牌型 =====
 				this._refreshAllCardsState();
