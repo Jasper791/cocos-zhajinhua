@@ -363,6 +363,9 @@ cc.Class({
             case 'joinRoom':
 				Global.DialogManager.createDialog('UI/Room/JoinRoomDialog');
 				break;
+            case 'exchangeCard':
+                Global.DialogManager.createDialog('UI/Card/ExchangeCardDialog');
+                break;
             case 'friends':
 				Global.DialogManager.createDialog("UI/Union/UnionList/UnionListDialog");
 				break;
