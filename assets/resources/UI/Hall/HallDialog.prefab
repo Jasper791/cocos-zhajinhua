@@ -5322,7 +5322,7 @@
     "component": "",
     "_componentId": "11f25QrXH5KsoO5LTVJmNPU",
     "handler": "onBtnClk",
-    "customEventData": "share"
+    "customEventData": "exchangeRecord"
   },
   {
     "__type__": "cc.PrefabInfo",

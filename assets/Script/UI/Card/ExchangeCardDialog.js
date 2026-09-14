@@ -9,10 +9,6 @@
  *   3. 实际"兑换"(链上购买房卡)仍然需要钱包签名 + 合约调用(MetaMask + ethers),
  *      这一步和"数据请求方式"无关, 从 card.ts 原样移植过来, 否则兑换按钮点了也无法真正完成购买
  *
- * ⚠️ 注意: Global.API.hall 下面用到的两个方法名
- *      getRoomCardTokenConfigRequest / notifyExchangeSuccessRequest
- *   是根据 createRoomRequest(gameRule, null, 1) 的调用惯例推测出来的命名,
- *   请对照项目里 Global.API.hall 的真实实现核对/调整方法名与参数顺序。
  */
 
 /**
@@ -80,14 +76,14 @@ cc.Class({
 		tokenTogglePrefab: cc.Prefab,
 
 		// 选中代币的详情展示
-		symbolValue: cc.Label,
-		rateValue: cc.Label,
-		maxValue: cc.Label,
-		minValue: cc.Label,
-		chainNameValue: cc.Label,
-		chainIdValue: cc.Label,
-		statusLabel: cc.Label,
+		symbolText: cc.Label,
+		// 比例
+		rateText: cc.Label,
 
+		cardNumTipText: cc.Label,
+		chainNameText: cc.Label,
+		chainIdText: cc.Label,
+	
 		// 兑换(购买)按钮
 		buyCardBtn: cc.Button,
 
@@ -100,12 +96,12 @@ cc.Class({
 		this.selectedTokenConfig = null;
 		this.canClick = true;
 
-		if (this.closeBtnNode) {
-			this.closeBtnNode.on('click', this.onCloseClick, this);
-		}
-		if (this.buyCardBtn && this.buyCardBtn.node) {
-			this.buyCardBtn.node.on('click', this.onBuyCardBtnClick, this);
-		}
+		// if (this.closeBtnNode) {
+		// 	this.closeBtnNode.on('click', this.onCloseClick, this);
+		// }
+		// if (this.buyCardBtn && this.buyCardBtn.node) {
+		// 	this.buyCardBtn.node.on('click', this.onBuyCardBtnClick, this);
+		// }
 
 		this._initInputRestrictions();
 
@@ -114,8 +110,8 @@ cc.Class({
 	},
 
 	onDestroy: function () {
-		if (this.closeBtnNode) { this.closeBtnNode.off('click', this.onCloseClick, this); }
-		if (this.buyCardBtn && this.buyCardBtn.node) { this.buyCardBtn.node.off('click', this.onBuyCardBtnClick, this); }
+		// if (this.closeBtnNode) { this.closeBtnNode.off('click', this.onCloseClick, this); }
+		// if (this.buyCardBtn && this.buyCardBtn.node) { this.buyCardBtn.node.off('click', this.onBuyCardBtnClick, this); }
 	},
 
 	onCloseClick: function () {
@@ -178,14 +174,11 @@ cc.Class({
 
 	/*
 	 * 请求代币配置
-	 * 数据请求方式参照 CreateRoomDialog.js 里 Global.API.hall.createRoomRequest(gameRule, null, 1) 的调用惯例:
-	 *   Global.API.hall.<xxx>Request(请求参数, 回调函数, 附加标记)
-	 * ⚠️ 方法名 getRoomCardTokenConfigRequest 为推测命名, 请对照项目实际 Global.API.hall 实现调整。
 	 */
 	requestTokenConfig: function () {
 		console.log('[ExchangeCardDialog] 请求代币配置');
 		try {
-			Global.API.hall.getRoomCardTokenConfigRequest({}, this._onTokenConfigResponse.bind(this), 1);
+			Global.API.hall.getExchangeConfig(this._onTokenConfigResponse.bind(this));
 		} catch (e) {
 			console.error('[ExchangeCardDialog] requestTokenConfig err:', e);
 			Global.DialogManager.addTipDialog('获取代币配置失败, 请稍后重试');
@@ -194,26 +187,16 @@ cc.Class({
 
 	/*
 	 * 代币配置响应回调
-	 * ⚠️ 回调签名 (err, response) 是常见 hall API 约定的推测, 请对照实际实现调整;
-	 *    若项目里的回调只有单个 response 参数, 把下面 err 相关判断去掉即可。
 	 */
-	_onTokenConfigResponse: function (err, response) {
-		if (err) {
-			console.error('[ExchangeCardDialog] 获取代币配置失败:', err);
-			Global.DialogManager.addTipDialog('获取代币配置失败, 请稍后重试');
-			return;
-		}
-
+	_onTokenConfigResponse: function (response) {
 		console.log('[ExchangeCardDialog] 获取代币配置响应:', response);
 
-		// 响应数据格式可能是数组也可能是对象(与 card.ts 保持一致的兼容处理)
-		var responseData = response;
-		if (Array.isArray(response) && response.length > 0) {
-			responseData = response[0];
-		}
+		var responseData = response && response.msg ? response.msg : response;
+		if (Array.isArray(responseData)) { responseData = { configs: responseData }; }
 
-		if (responseData && responseData.configs && Array.isArray(responseData.configs)) {
-			this.tokenConfigs = responseData.configs;
+		var configs = responseData && (responseData.configs || responseData.tokenConfigs || responseData.list);
+		if (Array.isArray(configs)) {
+			this.tokenConfigs = configs;
 			console.log('[ExchangeCardDialog] 获取到', this.tokenConfigs.length, '个代币配置');
 			this._populateTokenTypeOptions();
 			if (this.tokenConfigs.length > 0) {
@@ -245,26 +228,34 @@ cc.Class({
 		for (var i = 0; i < children.length; ++i) { children[i].destroy(); }
 
 		var self = this;
+		console.log('this.tokenConfigs----->', this.tokenConfigs)
+
 		this.tokenConfigs.forEach(function (config, index) {
 			var toggleNode = cc.instantiate(self.tokenTogglePrefab);
 			toggleNode.name = 'TokenToggle_' + index;
 			toggleNode.parent = self.tokenType;
-			toggleNode.setPosition((index - (self.tokenConfigs.length - 1) / 2) * 150, 0);
 
 			var labelNode = toggleNode.getChildByName('Label');
 			if (labelNode) {
 				var label = labelNode.getComponent(cc.Label);
-				if (label) { label.string = config.symbol; }
+				if (label) { label.string = config.tokenSymbol; }
 			}
 
-			var toggle = toggleNode.getComponent(cc.Toggle);
-			if (toggle) { toggle.isChecked = (index === 0); }
-
-			toggleNode.off('toggle');
-			toggleNode.on('toggle', function (event) {
-				var t = event.target.getComponent(cc.Toggle);
-				if (t && t.isChecked) { self._onTokenTypeChanged(config); }
-			});
+			var customToggle = toggleNode.getComponent('CustomToggole');
+			if (customToggle) {
+				customToggle.SetState(index === 0);
+				customToggle.onStateChanged = function (isOn) {
+					if (!isOn) { return; }
+					// CustomToggole 没有内置互斥分组，这里手动实现单选:
+					// 选中当前项时，把 tokenType 容器下其它 toggle 都置为未选中
+					self.tokenType.children.forEach(function (child) {
+						if (child === toggleNode) { return; }
+						var other = child.getComponent('CustomToggole');
+						if (other) { other.SetState(false); }
+					});
+					self._onTokenTypeChanged(config);
+				};
+			}
 
 			console.log('[ExchangeCardDialog] 创建代币 Toggle:', config.symbol);
 		});
@@ -273,13 +264,30 @@ cc.Class({
 	/* 代币类型选择改变 */
 	_onTokenTypeChanged: function (config) {
 		this.selectedTokenConfig = config;
+		console.log('_onTokenTypeChanged', config)
+		const _max = this._formatNumber(config.maxRoomCards);
+		const _min = this._formatNumber(config.minRoomCards);
 
-		if (this.symbolValue) { this.symbolValue.string = config.symbol; }
-		if (this.rateValue) { this.rateValue.string = config.roomcardPerToken; }
-		if (this.maxValue) { this.maxValue.string = this._formatNumber(config.maxRoomCards); }
-		if (this.minValue) { this.minValue.string = this._formatNumber(config.minRoomCards); }
-		if (this.chainNameValue) { this.chainNameValue.string = config.chainName; }
-		if (this.chainIdValue) { this.chainIdValue.string = config.chainId; }
+		if (this.symbolText) {
+			this.symbolText.string =`代币符号: ${config.tokenSymbol}` ;
+		}
+		// 比例
+		if (this.rateText) {
+			this.rateText.string = `${config.roomcardPerToken}`;
+		}
+		
+		if (this.chainNameText) {
+			this.chainNameText.string = `链网络：${config.chainName}`;
+		}
+
+		if (this.chainIdText) {
+			this.chainIdText.string = `链ID：${config.chainId}`;
+		}
+
+		 if(this.cardNumTipText) {
+			this.cardNumTipText.string = `最小兑换数量为${_min}，最大兑换数量为${_max}`;
+		 }
+		// 最小兑换数量为10，最大兑换数量为1000
 
 		if (this.cardValue && this.cardValue.string) {
 			this.validateCardInput();
@@ -295,13 +303,14 @@ cc.Class({
 	onBuyCardBtnClick: function () {
 		this._onBuyCardBtnClickImpl().catch(function (e) {
 			console.error('[ExchangeCardDialog] onBuyCardBtnClick 顶层异常:', e && e.stack ? e.stack : e);
-			try { Global.DialogManager.hideLoadingCircle && Global.DialogManager.hideLoadingCircle(); } catch (_) {}
+			try { Global.DialogManager.hideLoadingCircle && Global.DialogManager.hideLoadingCircle(); } catch (_) { }
 			this.disableBuyButtonTemporarily(false);
 		}.bind(this));
 	},
 
 	_onBuyCardBtnClickImpl: async function () {
 		await ensureEthersLoaded();
+		console.log('_onBuyCardBtnClickImpl------->')
 
 		if (!this.selectedTokenConfig || !this.cardValue) {
 			Global.DialogManager.addTipDialog('请选择代币类型并输入兑换数量');
@@ -342,7 +351,7 @@ cc.Class({
 		try {
 			await this._callBuyRoomCardContract(buyCount);
 		} finally {
-			try { Global.DialogManager.hideLoadingCircle && Global.DialogManager.hideLoadingCircle(); } catch (_) {}
+			try { Global.DialogManager.removeLoadingCircle && Global.DialogManager.removeLoadingCircle(); } catch (_) { }
 			this.disableBuyButtonTemporarily(false);
 		}
 	},
@@ -357,7 +366,7 @@ cc.Class({
 	},
 
 	/*
-	 * 检查钱包余额(与 card.ts checkeTokenBalance 一致)
+	 * 检查钱包余额
 	 * @param needAmount 已转换为最小单位(wei)的需求数量
 	 */
 	_checkTokenBalance: async function (needAmount) {

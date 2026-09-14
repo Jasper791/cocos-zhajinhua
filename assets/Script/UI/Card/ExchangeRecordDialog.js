@@ -1,3 +1,14 @@
+function loadEthers() {
+    if (window.ethers) return Promise.resolve(window.ethers);
+    return new Promise(function (resolve, reject) {
+        var script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js';
+        script.onload = function () { resolve(window.ethers); };
+        script.onerror = reject;
+        document.head.appendChild(script);
+    });
+}
+
 cc.Class({
     extends: cc.Component,
 
@@ -10,12 +21,10 @@ cc.Class({
     // LIFE-CYCLE CALLBACKS:
 
     onLoad () {
-        this.startIndex = 0;
+        this.page = 1;
         this.perCount = 5;
-        this.maxCount = 10;
-
-        this.unionID = (this.dialogParameters && this.dialogParameters.unionID) || null;
-        this.type = (this.dialogParameters && this.dialogParameters.type) || null;
+        this.maxCount = 0;
+        this.loading = false;
 
         this.updateList();
     },
@@ -29,40 +38,46 @@ cc.Class({
     },
 
     updateList () {
-        if (this.startIndex >= this.maxCount) return;
-        let page = Math.floor(this.startIndex / this.perCount) + 1;
-        let size = this.perCount;
-        let uid = (Global && Global.UserModel) ? Global.UserModel.uid : null;
-        
-        if (!uid) {
-            cc.warn('[GameRecordDialog] uid is empty, cannot query records');
+        if (this.loading || (this.maxCount > 0 && (this.page - 1) * this.perCount >= this.maxCount)) return;
+        if (!cc.sys.isBrowser || !window.ethereum) {
+            cc.warn('[ExchangeRecordDialog] wallet provider is unavailable');
             this.emptyNode.active = true;
             return;
         }
-        
+
+        this.loading = true;
+        let page = this.page;
+        let size = this.perCount;
         Global.DialogManager.addLoadingCircle();
-        Global.API.hall.getGameRecordRequest(uid, page, size, function (data) {
-            Global.DialogManager.removeLoadingCircle();
-            let recordArr = (data && data.msg && (data.msg.list || data.msg.recordArr)) || [];
-            this.maxCount = (data && data.msg && (data.msg.total || data.msg.totalCount)) || 0;
-            this.emptyNode.active = (this.maxCount === 0);
-            // ========== 同步 Client 今日修复: 写顶栏房号 ==========
-            this._writeRoomID(recordArr);
-            for (let i = 0; i < recordArr.length; i ++) {
-                let record = recordArr[i];
-                let item = cc.instantiate(this.recordItem);
-                item.parent = this.listContent;
-                let ctrl = item.getComponent("GameRecordItemWidgetCtrl");
-                if (ctrl) {
-                    ctrl.initWidget(record, this.type);
+        loadEthers().then(function (ethers) {
+            let provider = new ethers.providers.Web3Provider(window.ethereum);
+            return provider.getSigner().getAddress();
+        }).then(function (address) {
+            Global.API.hall.getDepositListRequest(address, page, size, size, function (data) {
+                this.loading = false;
+                this.page++;
+                Global.DialogManager.removeLoadingCircle();
+                let response = data && data.msg ? data.msg : data;
+                let recordArr = (response && (response.list || response.records || response.recordArr || response.deposits)) || [];
+                let total = Number(response && (response.total || response.totalCount || response.count));
+                this.maxCount = total || (recordArr.length < size ? (page - 1) * size + recordArr.length : this.maxCount);
+                this.emptyNode.active = this.maxCount === 0 && this.page === 2;
+                for (let i = 0; i < recordArr.length; i ++) {
+                    let item = cc.instantiate(this.recordItem);
+                    item.parent = this.listContent;
+                    let ctrl = item.getComponent('ExchangeRecordItemWidgetCtrl');
+                    if (ctrl) ctrl.initWidget(recordArr[i]);
                 }
-            }
-            if (recordArr.length > 0) {
-                this.startIndex += recordArr.length;
-            }
-        }.bind(this), function(err) {
+            }.bind(this), function (err) {
+                this.loading = false;
+                Global.DialogManager.removeLoadingCircle();
+                cc.warn('[ExchangeRecordDialog] getDepositListRequest failed:', err);
+                this.emptyNode.active = true;
+            }.bind(this));
+        }.bind(this)).catch(function (err) {
+            this.loading = false;
             Global.DialogManager.removeLoadingCircle();
-            cc.warn('[GameRecordDialog] getGameRecordRequest failed:', err);
+            cc.warn('[ExchangeRecordDialog] wallet address failed:', err);
             this.emptyNode.active = true;
         }.bind(this));
     },

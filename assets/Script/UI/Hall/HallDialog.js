@@ -87,7 +87,7 @@ cc.Class({
         cc.log('[HallDialog] scene:', scene ? 'found' : 'null');
         if (scene) {
             // 在场景中递归查找 bg 节点
-            var findBg = function(node) {
+            var findBg = function (node) {
                 if (!node) return null;
                 if (node.name === 'bg') {
                     var sp = node.getComponent(cc.Sprite);
@@ -118,9 +118,9 @@ cc.Class({
         // 下一帧再跑两次：避免 Widget 在 lateUpdate 阶段又回写一次旧尺寸
         try {
             let self = this;
-            setTimeout(function(){ try { self._forceFitLayout(); } catch(e){} }, 0);
-            setTimeout(function(){ try { self._forceFitLayout(); } catch(e){} }, 50);
-        } catch (e) {}
+            setTimeout(function () { try { self._forceFitLayout(); } catch (e) { } }, 0);
+            setTimeout(function () { try { self._forceFitLayout(); } catch (e) { } }, 50);
+        } catch (e) { }
 
         //界面数据更新，填充
         Global.MessageCallback.addListener('SelfEntryRoomPush', this);
@@ -134,7 +134,7 @@ cc.Class({
 
         // 播放背景音乐
         let hallMusic = cc.sys.localStorage.getItem("hallMusic");
-        Global.AudioManager.startPlayBgMusic("UI/Hall/Sound/" + (hallMusic === "hallMusic2"? "hall_bg_music2": "hall_bg_music1"));
+        Global.AudioManager.startPlayBgMusic("UI/Hall/Sound/" + (hallMusic === "hallMusic2" ? "hall_bg_music2" : "hall_bg_music1"));
         console.log('[HALL] BGM 开始播放');
 
         this.checkJoinRoom();
@@ -142,11 +142,11 @@ cc.Class({
         console.log('[HALL] checkJoinRoom + updatePlayerInfo 完成');
 
         // 每次登录时重新获取定位信息
-        if (!!this.dialogParameters && this.dialogParameters.lastDialog === 'login'){
+        if (!!this.dialogParameters && this.dialogParameters.lastDialog === 'login') {
             Global.PlatformHelper.getLocation(function (err, result) {
-                if(!!err){
+                if (!!err) {
                     Global.API.hall.updateUserCoordinatesRequest("", "");
-                }else{
+                } else {
                     Global.API.hall.updateUserCoordinatesRequest(result.coordinates || "", result.location || "");
                 }
             });
@@ -186,9 +186,9 @@ cc.Class({
             console.error('[HALL] HallDialog.start 异常: ', e && e.message, e && e.stack);
             cc.warn('[HallDialog] start _forceFitLayout failed:', e);
         }
-	},
+    },
 
-    onDestroy: function() {
+    onDestroy: function () {
         Global.MessageCallback.removeListener('SelfEntryRoomPush', this);
         Global.MessageCallback.removeListener('UpdateUserInfoUI', this);
         Global.MessageCallback.removeListener('ReConnectSuccess', this);
@@ -219,7 +219,7 @@ cc.Class({
                 if (w && typeof w.enabled !== 'undefined') { w.enabled = false; }
                 // 也兼容旧的 _enabled 直接赋值
                 if (w && typeof w._enabled !== 'undefined') { w._enabled = false; }
-            } catch (e) {}
+            } catch (e) { }
         };
 
         let root = this.node;
@@ -239,8 +239,8 @@ cc.Class({
         } catch (e) { cc.warn('[HallDialog] read target size failed:', e); }
 
         // 0) 先禁用子节点的 Widget，避免它们每帧重写我们的坐标和尺寸
-        let bgTop     = (root.children && root.children[1]) ? root.children[1] : null;
-        let userInfo  = (root.children && root.children[2]) ? root.children[2] : null;
+        let bgTop = (root.children && root.children[1]) ? root.children[1] : null;
+        let userInfo = (root.children && root.children[2]) ? root.children[2] : null;
         let centerBox = (root.children && root.children[3]) ? root.children[3] : null;
         let bottomBar = (root.children && root.children[4]) ? root.children[4] : null;
         _disableWidget(bgTop);
@@ -252,7 +252,7 @@ cc.Class({
         try {
             if (typeof root.setContentSize === 'function') { root.setContentSize(targetW, targetH); }
             else { root.width = targetW; root.height = targetH; }
-        } catch (e) {}
+        } catch (e) { }
 
         let halfW = targetW * 0.5;
         let halfH = targetH * 0.5;
@@ -267,7 +267,7 @@ cc.Class({
                 else { bgTop.width = targetW; bgTop.height = bh; }
                 if (typeof bgTop.setPosition === 'function') bgTop.setPosition(0, halfH - bh * 0.5);
                 else { bgTop.x = 0; bgTop.y = halfH - bh * 0.5; }
-            } catch (e) {}
+            } catch (e) { }
             // 强制 userInfo（顶栏内容区：头像+金币+ID+邀请按钮）
             if (userInfo) {
                 let uh = (typeof userInfo.height === 'number') ? userInfo.height : 73;
@@ -279,7 +279,7 @@ cc.Class({
                     } else {
                         userInfo.y = halfH - uh * 0.5;
                     }
-                } catch (e) {}
+                } catch (e) { }
             }
         }
 
@@ -292,8 +292,8 @@ cc.Class({
                 else { bottomBar.width = targetW; bottomBar.height = bh; }
                 if (typeof bottomBar.setPosition === 'function') bottomBar.setPosition(0, -(halfH - bh * 0.5));
                 else { bottomBar.x = 0; bottomBar.y = -(halfH - bh * 0.5); }
-                try { bottomBar.active = true; } catch (e) {}
-            } catch (e) {}
+                try { bottomBar.active = true; } catch (e) { }
+            } catch (e) { }
         }
 
         // 4) center（卡片父）：放在根节点中心 (0,0)，避免父容器尺寸变化时它的坐标 (249,-21)
@@ -302,18 +302,18 @@ cc.Class({
             try {
                 if (typeof centerBox.setPosition === 'function') centerBox.setPosition(0, 0);
                 else { centerBox.x = 0; centerBox.y = 0; }
-                try { centerBox.active = true; } catch (e) {}
-            } catch (e) {}
+                try { centerBox.active = true; } catch (e) { }
+            } catch (e) { }
         }
 
         cc.log('[HallDialog] _forceFitLayout applied: size=' + targetW + 'x' + targetH);
     },
 
-    messageCallbackHandler: function(router, data) {
+    messageCallbackHandler: function (router, data) {
         switch (router) {
             case 'SelfEntryRoomPush':
                 Global.GameHelper.enterGame(data.gameType, function (err, gameInfo) {
-                    if (!err){
+                    if (!err) {
                         Global.DialogManager.destroyAllDialog([gameInfo.gameDialog]);
                     }
                 }.bind(this));
@@ -325,7 +325,7 @@ cc.Class({
         }
     },
 
-    updatePlayerInfo: function() {
+    updatePlayerInfo: function () {
         //大厅
         this.nicknameText.string = Global.UserModel.convertNickname(Global.UserModel.nickname);
         this.scoreText.string = Global.UserModel.gold;
@@ -341,7 +341,7 @@ cc.Class({
         let roomID = Global.UserModel.roomID;
         if (!!roomID) {
             Global.DialogManager.addLoadingCircle(1);
-            Global.API.hall.joinRoomRequest(roomID, function () {}, function () {
+            Global.API.hall.joinRoomRequest(roomID, function () { }, function () {
                 Global.DialogManager.removeLoadingCircle();
             });
         }
@@ -358,22 +358,22 @@ cc.Class({
                 Global.DialogManager.addTipDialog("暂未开启，敬请期待");
                 break;
             case 'createRoom':
-				Global.DialogManager.createDialog('UI/Room/CreateRoomDialog');
-				break;
+                Global.DialogManager.createDialog('UI/Room/CreateRoomDialog');
+                break;
             case 'joinRoom':
-				Global.DialogManager.createDialog('UI/Room/JoinRoomDialog');
-				break;
+                Global.DialogManager.createDialog('UI/Room/JoinRoomDialog');
+                break;
             case 'exchangeCard':
                 Global.DialogManager.createDialog('UI/Card/ExchangeCardDialog');
                 break;
             case 'friends':
-				Global.DialogManager.createDialog("UI/Union/UnionList/UnionListDialog");
-				break;
+                Global.DialogManager.createDialog("UI/Union/UnionList/UnionListDialog");
+                break;
             case 'union':
                 Global.DialogManager.createDialog("UI/Union/UnionList/UnionListDialog");
                 break;
             case 'settings':
-                Global.DialogManager.createDialog("UI/Setting/SettingDialog", {type: "hall"});
+                Global.DialogManager.createDialog("UI/Setting/SettingDialog", { type: "hall" });
                 break;
             case 'realname':
                 Global.DialogManager.createDialog("UI/UserInfo/AuthDialog");
@@ -398,6 +398,9 @@ cc.Class({
                 break;
             case 'record':
                 Global.DialogManager.createDialog('UI/Record/GameRecordDialog');
+                break;
+            case 'exchangeRecord':
+                Global.DialogManager.createDialog('UI/Card/ExchangeRecordDialog');
                 break;
         }
     }

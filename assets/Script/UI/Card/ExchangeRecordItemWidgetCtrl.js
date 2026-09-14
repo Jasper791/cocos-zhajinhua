@@ -23,6 +23,20 @@ cc.Class({
             return;
         }
 
+        if (gameRecord.address || gameRecord.txHash || gameRecord.transactionHash || gameRecord.status !== undefined) {
+            this.gameRecord = gameRecord;
+            if (this.gameName) this.gameName.string = gameRecord.symbol || gameRecord.tokenSymbol || '兑换房卡';
+            if (this.roomID) this.roomID.string = '数量:' + (gameRecord.amount || gameRecord.roomCards || gameRecord.cardCount || '—');
+            if (this.winScore) this.winScore.string = gameRecord.statusText || String(gameRecord.status || '处理中');
+            if (this.gameTimeLabel) {
+                var exchangeTime = gameRecord.createTime || gameRecord.createdAt || gameRecord.timestamp;
+                this.gameTimeLabel.string = '时间：' + (exchangeTime ? new Date(exchangeTime).toLocaleString() : '—');
+            }
+            this.bigWinUidArr = [];
+            this.type = type || null;
+            return;
+        }
+
         if (gameRecord.gameType === Global.Enum.gameType.NN){
             this.gameName.string = "牛牛";
         } else if (gameRecord.gameType === Global.Enum.gameType.SZ){
