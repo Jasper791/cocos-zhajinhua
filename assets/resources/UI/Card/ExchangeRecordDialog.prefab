@@ -27,17 +27,17 @@
     "_active": true,
     "_components": [
       {
+        "__id__": 53
+      },
+      {
         "__id__": 54
       },
       {
         "__id__": 55
-      },
-      {
-        "__id__": 56
       }
     ],
     "_prefab": {
-      "__id__": 57
+      "__id__": 56
     },
     "_opacity": 255,
     "_color": {
@@ -318,13 +318,10 @@
     "_components": [
       {
         "__id__": 51
-      },
-      {
-        "__id__": 52
       }
     ],
     "_prefab": {
-      "__id__": 53
+      "__id__": 52
     },
     "_opacity": 255,
     "_color": {
@@ -337,7 +334,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 1170,
-      "height": 847
+      "height": 640
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -349,7 +346,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        4.139999999999986,
+        0,
         0,
         0,
         0,
@@ -408,7 +405,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 1150,
-      "height": 757
+      "height": 550
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -479,7 +476,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 1130,
-      "height": 727
+      "height": 520
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -553,7 +550,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 1130,
-      "height": 727
+      "height": 520
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -843,7 +840,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 1130,
-      "height": 717
+      "height": 510
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -922,7 +919,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        358.5,
+        255,
         0,
         0,
         0,
@@ -1342,7 +1339,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        387.5,
+        284,
         0,
         0,
         0,
@@ -1697,7 +1694,7 @@
       "ctor": "Float64Array",
       "array": [
         578.5,
-        382.5,
+        279,
         0,
         0,
         0,
@@ -1915,33 +1912,6 @@
     "_fillRange": 0,
     "_isTrimmedMode": true,
     "_atlas": null,
-    "_id": ""
-  },
-  {
-    "__type__": "cc.Widget",
-    "_name": "",
-    "_objFlags": 0,
-    "node": {
-      "__id__": 7
-    },
-    "_enabled": true,
-    "alignMode": 1,
-    "_target": null,
-    "_alignFlags": 45,
-    "_left": 375,
-    "_right": 375,
-    "_top": 112.36000000000006,
-    "_bottom": 120.63999999999997,
-    "_verticalCenter": 0,
-    "_horizontalCenter": 0,
-    "_isAbsLeft": true,
-    "_isAbsRight": true,
-    "_isAbsTop": true,
-    "_isAbsBottom": true,
-    "_isAbsHorizontalCenter": true,
-    "_isAbsVerticalCenter": true,
-    "_originalWidth": 1170,
-    "_originalHeight": 640,
     "_id": ""
   },
   {
