@@ -57,13 +57,13 @@ cc.Class({
             if (!!gameRule){
                 this.setGameRule(gameRule);
             } else {
-                this._hideAllRulePanels();
+                //this._hideAllRulePanels();
                 this._uncheckAllLeftToggles();
                 this._updateCreateButtonState(false);
                 if (this.diamondCount) this.diamondCount.string = '请先选择游戏';
             }
         } else {
-            this._hideAllRulePanels();
+            //this._hideAllRulePanels();
             this._uncheckAllLeftToggles();
             this._updateCreateButtonState(false);
             if (this.diamondCount) this.diamondCount.string = '请先选择游戏';

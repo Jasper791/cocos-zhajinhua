@@ -59,7 +59,7 @@ cc.Class({
 		if (!this.itemNode) {
 			console.error('[SZResult.init] Item node (item template) not found on prefab, skip render');
 		}
-		console.log('[SZResult.init] render players=', list.length, 'winMost=', winMost, 'loseMost=', loseMost, 'creater=', creater);
+		console.log('[SZResult.init] render players=', list.length, 'winMost=', winMost, 'loseMost=', loseMost, 'creater=', creater, 'list',list);
 		for (let item of list) {
 			if (!item) { continue; }
 			let node = null;
