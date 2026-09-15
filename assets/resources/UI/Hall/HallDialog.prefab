@@ -4025,7 +4025,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "51da850d-5359-4f70-bad7-e81280d58ac8"
+      "__uuid__": "a5d6182e-717b-45d4-98cb-65c8efe55ec1"
     },
     "_type": 1,
     "_sizeMode": 0,
@@ -4143,7 +4143,7 @@
       "a": 200
     },
     "_N$normalSprite": {
-      "__uuid__": "51da850d-5359-4f70-bad7-e81280d58ac8"
+      "__uuid__": "a5d6182e-717b-45d4-98cb-65c8efe55ec1"
     },
     "_N$pressedSprite": {
       "__uuid__": "e9ec654c-97a2-4787-9325-e6a10375219a"
@@ -5226,7 +5226,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "58d3ab7d-d29d-4056-8d6b-c1957b1de7c0"
+      "__uuid__": "4b74ffc7-8820-4752-b411-9e8e9480c2b3"
     },
     "_type": 0,
     "_sizeMode": 0,
