@@ -15,6 +15,7 @@ cc.Class({
 
     initWidget(gameRecord, type){
         // ========== 防御 gameRecord 空值 / 字段缺失 ==========
+        console.log('gameRecord======>', gameRecord)
         if (!gameRecord) {
             cc.warn('[GameRecordItemWidgetCtrl] initWidget called with null/undefined gameRecord');
             this.gameRecord = null;
@@ -58,8 +59,9 @@ cc.Class({
             cc.warn('[GameRecordItemWidgetCtrl] format createTime fail:', e, 'raw=', gameRecord.createTime);
             if (this.gameTimeLabel) this.gameTimeLabel.string = '时间：—';
         }
+        const _gameid = gameRecord.roomId || gameRecord.roomID || ''
         if (this.roomID) {
-            this.roomID.string = "房号:" + (gameRecord.roomID != null ? gameRecord.roomID : '');
+            this.roomID.string = "房号:" + (_gameid);
         }
 
         let bigWinScore = 0;

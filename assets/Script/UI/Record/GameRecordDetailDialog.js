@@ -106,8 +106,9 @@ cc.Class({
             } catch (e) { cc.warn('[GameRecordDetailDialog] format createTime fail:', e, 'raw=', gameRecord.createTime); }
             if (this.timeLabel) { this.timeLabel.string = timeLabelStr; }
 
+            const _gameId = gameRecord.roomID || gameRecord.roomId || ''
             if (this.roomID) {
-                this.roomID.string = "房号:" + (gameRecord.roomID != null ? gameRecord.roomID : '');
+                this.roomID.string = "房号:" + (_gameId);
             }
         } catch (onLoadOuterErr) {
             // 最后一层兜底: onLoad 任何未捕获异常都不让它 throw 到 DialogManager 里 destroy dialog
