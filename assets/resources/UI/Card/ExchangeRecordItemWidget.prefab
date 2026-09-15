@@ -1814,7 +1814,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "tokenNum",
+    "_name": "blockNum",
     "_objFlags": 0,
     "_parent": {
       "__id__": 44
@@ -2003,11 +2003,15 @@
       "__id__": 1
     },
     "_enabled": true,
-    "gameTimeLabel": null,
-    "gameName": null,
-    "roomID": null,
-    "avatar": null,
-    "winScore": null,
+    "cardCount": {
+      "__id__": 31
+    },
+    "paymentToken": {
+      "__id__": 40
+    },
+    "blockNum": {
+      "__id__": 49
+    },
     "_id": ""
   },
   {

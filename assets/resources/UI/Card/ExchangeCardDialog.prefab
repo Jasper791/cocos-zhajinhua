@@ -1638,7 +1638,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -80.054,
+        2.4460000000000264,
         15,
         0,
         0,
@@ -2041,7 +2041,7 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 9,
-    "_left": 194.946,
+    "_left": 277.446,
     "_right": 0,
     "_top": 15,
     "_bottom": 0,
@@ -2110,7 +2110,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -243.211,
+        -152.461,
         -30.119999999999997,
         0,
         0,
@@ -2178,8 +2178,8 @@
     "_enabled": true,
     "alignMode": 1,
     "_target": null,
-    "_alignFlags": 1,
-    "_left": 0,
+    "_alignFlags": 9,
+    "_left": 282.539,
     "_right": 0,
     "_top": 65,
     "_bottom": 0,
@@ -2501,7 +2501,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        114.66500000000002,
+        171.75,
         20,
         0,
         0,
@@ -2549,7 +2549,7 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 9,
-    "_left": 214.66500000000002,
+    "_left": 271.75,
     "_right": 0,
     "_top": 0,
     "_bottom": 0,
@@ -2648,7 +2648,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 727.123,
+      "width": 727.1229999999999,
       "height": 45
     },
     "_anchorPoint": {
@@ -2660,8 +2660,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        142.56150000000002,
-        -25.112000000000002,
+        200.31099999999998,
+        -25.112,
         0,
         0,
         0,
@@ -2724,7 +2724,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -289.4415,
+        -289.44149999999996,
         0,
         0,
         0,
@@ -2832,7 +2832,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -90.51150000000001,
+        -90.51149999999996,
         0,
         0,
         0,
@@ -2940,7 +2940,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        94.3835,
+        94.38350000000005,
         0,
         0,
         0,
@@ -3020,8 +3020,8 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 40,
-    "_left": 214,
-    "_right": -71.12300000000003,
+    "_left": 271.7495,
+    "_right": -128.8725,
     "_top": 0,
     "_bottom": 0,
     "_verticalCenter": 0,
@@ -3046,7 +3046,7 @@
     "_enabled": true,
     "_layoutSize": {
       "__type__": "cc.Size",
-      "width": 727.123,
+      "width": 727.1229999999999,
       "height": 45
     },
     "_resize": 0,
@@ -3368,7 +3368,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -195,
+        -162,
         -2.297,
         0,
         0,
@@ -3437,7 +3437,7 @@
     "alignMode": 1,
     "_target": null,
     "_alignFlags": 8,
-    "_left": 240,
+    "_left": 273,
     "_right": 0,
     "_top": 0,
     "_bottom": 0,
