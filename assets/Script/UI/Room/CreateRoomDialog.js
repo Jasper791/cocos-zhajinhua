@@ -135,18 +135,18 @@ cc.Class({
         this._updateCreateButtonState(true);
     },
 
-    onGameTypeClick: function (event, param) {
-        if (this._isInitializing) { return; }
-        if (param == 'SZ') {
-            this.gameType = Global.Enum.gameType.SZ;
-            if (this.szRuleNode) this.szRuleNode.active = true;
-        } else {
-            cc.warn('[CreateRoomDialog] onGameTypeClick unknown param:', param);
-            return;
-        }
-        this._updateCreateButtonState(true);
-        this.updateDiamondCount(this.gameType);
-    },
+    // onGameTypeClick: function (event, param) {
+    //     if (this._isInitializing) { return; }
+    //     if (param == 'SZ') {
+    //         this.gameType = Global.Enum.gameType.SZ;
+    //         if (this.szRuleNode) this.szRuleNode.active = true;
+    //     } else {
+    //         cc.warn('[CreateRoomDialog] onGameTypeClick unknown param:', param);
+    //         return;
+    //     }
+    //     this._updateCreateButtonState(true);
+    //     this.updateDiamondCount(this.gameType);
+    // },
 
     onBtnClk: function (event, param) {
         Global.AudioManager.playCommonSoundClickButton();

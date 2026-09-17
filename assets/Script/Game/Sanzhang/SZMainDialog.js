@@ -1702,6 +1702,30 @@ cc.Class({
 		}
 		console.log('[SZMainDialog.enterHall] → 清理本地状态: ' + cleanLocalState);
 
+		// ========== 修复"返回大厅后, 总结算弹窗(SZResult)/牌面回顾(SZReview)没有关闭":
+		//   根因: enterHall() 之前只 destroyDialog('Game/Sanzhang/SZMainDialog') 自己,
+		//         从未清理游戏过程中可能仍开着的 SZResult(总结算) / SZReview(牌面回顾) 这两个全屏弹窗
+		//         (它们是通过 Global.DialogManager.createDialog 独立创建的, 不是 SZMainDialog 的子节点,
+		//          销毁 SZMainDialog 并不会连带销毁它们), 导致这两个弹窗残留悬浮在新打开的大厅界面之上。
+		//   修复: 在销毁 SZMainDialog 之前, 统一尝试销毁这两个弹窗 (存在才销毁, 全程 try/catch 兜底,
+		//         避免其中任一异常打断整个 enterHall 闭环)。
+		var extraDialogsToClose = ['Game/Sanzhang/SZResult', 'Game/Sanzhang/SZReview'];
+		for (var _i = 0; _i < extraDialogsToClose.length; _i++) {
+			var _dlgPath = extraDialogsToClose[_i];
+			try {
+				var _dlgExisted = (Global && Global.DialogManager && typeof Global.DialogManager.isDialogExit === 'function')
+					? Global.DialogManager.isDialogExit(_dlgPath) : null;
+				if (_dlgExisted === false) {
+					console.log('[SZMainDialog.enterHall] → destroyDialog(' + _dlgPath + ') 跳过 (isDialogExit=false, 未创建)');
+					continue;
+				}
+				Global.DialogManager.destroyDialog(_dlgPath);
+				console.log('[SZMainDialog.enterHall] → destroyDialog(' + _dlgPath + ') 已调用 (isDialogExit=' + _dlgExisted + ')');
+			} catch (extraDlgErr) {
+				console.error('[SZMainDialog.enterHall] destroyDialog(' + _dlgPath + ') err:', extraDlgErr);
+			}
+		}
+
 		// ========== 关闭游戏主界面 ==========
 		var destroyResult = 'skipped';
 		try {
