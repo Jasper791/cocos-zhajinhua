@@ -1,5 +1,10 @@
 let enumeration = require('../Constant/enumeration');
 let DEBUG = false;
+const isProduct = false
+const testWsUrl = 'wss://ws-connector-pre.richmanstudios.com'
+const testHttpUrl = 'https://gate-api-pre.richmanstudios.com'
+const prodWsUrl = ''
+const prodHttpUrl = ''
 // 网页发布版本
 let WEB_PRODUCTION = false;
 module.exports = {
@@ -37,13 +42,16 @@ module.exports = {
     ],
 
     // 当前使用的服务器地址（默认远程测试服，Nginx已配置CORS和SSL）
-    gateServerAddress: "https://gate-api-pre.richmanstudios.com",
-    wsServerAddress: "wss://ws-connector-pre.richmanstudios.com",
+    // gateServerAddress: "https://gate-api-pre.richmanstudios.com",
+    gateServerAddress:isProduct ? prodHttpUrl: testHttpUrl,
+    // wsServerAddress: "wss://ws-connector-pre.richmanstudios.com",
+    wsServerAddress: isProduct ? prodWsUrl: testWsUrl,
     // 是否使用 Constant.js 中的 WS 地址（true=覆盖服务端返回，false=使用服务端返回）
     useConstantWS: true,
 
     // 网页服务器(默认网页服务器) - 指向 gate 服务的 HTTP 端口 (用于加载静态资源如头像)
-    webServerAddress: 'https://gate-api-pre.richmanstudios.com',
+    // webServerAddress: 'https://gate-api-pre.richmanstudios.com',
+    webServerAddress:isProduct ? prodHttpUrl: testHttpUrl,
     // 热更新服务器(默认热更新)
     hotUpdateAddress: DEBUG ? 'https://gate-api-pre.richmanstudios.com/game-static/hot-update' : 'https://gate-api-pre.richmanstudios.com/game-static/hot-update',
     // 模拟微信账号配置文件地址
