@@ -14,7 +14,9 @@ cc.Class({
         maskNode: cc.Node,
 
         broadcastNode: cc.Node,
-        broadcastWidget: cc.Prefab
+        broadcastWidget: cc.Prefab,
+
+        walletAddressLabel: cc.Label
     },
 
     /**
@@ -328,13 +330,29 @@ cc.Class({
     updatePlayerInfo: function () {
         //大厅
         this.nicknameText.string = Global.UserModel.convertNickname(Global.UserModel.nickname);
-        console.log('Global.UserModel',Global.UserModel)
+        console.log('Global.UserModel', Global.UserModel)
         this.scoreText.string = Global.UserModel.roomCard;
         // 使用 HeadImgLoader 加载头像 (支持本地路径和远程 URL, 含兜底)
         Global.CCHelper.updateAvatarFrame(Global.UserModel.avatar, this.headIcon);
         this.uidLabel.string = "ID:" + Global.UserModel.uid;
+        
+        function maskWalletAddress(
+            address,
+            start,
+            end
+        ) {
+            if (!address) return '';
+
+            if (address.length <= start + end) {
+                return address;
+            }
+
+            return `${address.slice(0, start)}...${address.slice(-end)}`;
+        }
 
         this.inviteBtn.active = Global.UserModel.inviteMsg.length > 0;
+
+        this.walletAddressLabel.string = maskWalletAddress(Global.UserModel.account, 4, 4)
     },
 
     checkJoinRoom: function () {

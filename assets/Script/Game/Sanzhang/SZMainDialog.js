@@ -39,6 +39,11 @@ cc.Class({
 		Global.MessageCallback.addListener('ReConnectSuccess', this);
         Global.MessageCallback.addListener('GAME_EVENT', this);
         Global.MessageCallback.addListener('UpdateGameBg', this);
+        // ========== 修复"设置弹窗里点退出游戏, 只是关掉引擎循环(cc.game.end), 没有真正返回大厅" ==========
+        //   SettingDialog.js 是通用设置弹窗(大厅/联盟/游戏共用), 不适合直接耦合 SZModel/房间协议,
+        //   所以改成: 用户在 SettingDialog 里确认退出后, 只发一条全局消息, 由当前打开的
+        //   SZMainDialog 自己决定"能不能直接退/要不要走解散申请"并真正执行离开房间的闭环。
+        Global.MessageCallback.addListener('SettingRequestExitGame', this);
 		console.log('[SZ GAME] 消息回调监听注册完成');
 
 		// ========== 修复问题3: 点击比牌看不到比牌界面组件 =====
@@ -1402,6 +1407,10 @@ cc.Class({
 		else if(router == 'UpdateGameBg') {
 			this.updateBgSprite();
 		}
+		else if(router == 'SettingRequestExitGame') {
+			// 通用设置弹窗(SettingDialog)里点"退出"确认后发来的请求 → 走和游戏内"退出游戏"按钮一样的真实退房逻辑
+			this._leaveOrDismissRoom('SettingRequestExitGame');
+		}
 	},
 
 	verifyZuobi: function (roomUserInfo) {
@@ -1557,10 +1566,24 @@ cc.Class({
 			this.onSwitchClick();
 			return;
 		}
+		this._leaveOrDismissRoom('onExitClick backhall');
+	},
+
+	// ========== 抽出来的"返回大厅"决策逻辑 (原来写死在 onExitClick 的 'backhall' 分支里) ==========
+	//   同时供两处调用:
+	//   1) onExitClick(event, 'backhall') —— SZMainDialog 自身设置面板里的"退出游戏"按钮
+	//   2) messageCallbackHandler 收到 'SettingRequestExitGame' —— 通用 SettingDialog 弹窗里的"退出"按钮
+	//   (之前 SettingDialog 那边点确定只调用 cc.game.end(), 只是停引擎循环, 并不会真正离开房间回大厅,
+	//    所以表现为"点确定/弹窗关了, 但游戏没退出")
+	_leaveOrDismissRoom: function (logTag) {
+		if (!SZModel.getGameInited()) {
+			console.log('[SZMainDialog.' + logTag + '] 忽略: SZModel.gameInited=false');
+			return;
+		}
 		let user = SZModel.getUserByChairID(SZModel.getMyChairID());
 		var gameStarted = !!SZModel.getGameStarted();
 		var canLeave = !gameStarted || (!user) || ((user.userStatus&RoomProto.userStatusEnum.DISMISS) == 0) || (user && user.chairID >= SZModel.getChairCount());
-		console.log('[SZMainDialog.onExitClick backhall] gameStarted=' + gameStarted
+		console.log('[SZMainDialog.' + logTag + '] gameStarted=' + gameStarted
 			+ ' hasUser=' + !!user
 			+ ' userStatus=' + (user ? user.userStatus : null)
 			+ ' chairID=' + (user ? user.chairID : null)
@@ -1568,17 +1591,17 @@ cc.Class({
 			+ ' decision=' + (canLeave ? 'POP退出游戏确认 / 发 leaveNotify' : 'POP解散申请确认 / 发 askForDismiss'));
 		if (canLeave) {
 			Global.DialogManager.addPopDialog('确认退出游戏?', function() {
-				console.log('[SZMainDialog.onExitClick backhall] 用户确认退出 → 发 UserLeaveRoomNotify + loading, 等待 USER_LEAVE_ROOM_PUSH 后自然进入 enterHall');
+				console.log('[SZMainDialog.' + logTag + '] 用户确认退出 → 发 UserLeaveRoomNotify + loading, 等待 USER_LEAVE_ROOM_PUSH 后自然进入 enterHall');
 				Global.NetworkManager.notify(RoomMessageRouter, RoomProto.userLeaveRoomNotify());
 				Global.DialogManager.addLoadingCircle();
-			}, function() { console.log('[SZMainDialog.onExitClick backhall] 用户取消"确认退出游戏"弹窗'); });
+			}, function() { console.log('[SZMainDialog.' + logTag + '] 用户取消"确认退出游戏"弹窗'); });
 		}
 		else {
 			Global.DialogManager.addPopDialog('是否确定发出解散申请？', function() {
-				console.log('[SZMainDialog.onExitClick backhall] 用户确认申请解散房间 → 发 askForDismiss(true) + loading');
+				console.log('[SZMainDialog.' + logTag + '] 用户确认申请解散房间 → 发 askForDismiss(true) + loading');
 				Global.NetworkManager.notify(RoomMessageRouter, RoomProto.getAskForDismissNotifyData(true));
 				Global.DialogManager.addLoadingCircle();
-			}, function() { console.log('[SZMainDialog.onExitClick backhall] 用户取消"申请解散"弹窗'); });
+			}, function() { console.log('[SZMainDialog.' + logTag + '] 用户取消"申请解散"弹窗'); });
 		}
 	},
 
@@ -1593,6 +1616,7 @@ cc.Class({
 		Global.MessageCallback.removeListener('ReConnectSuccess', this);
         Global.MessageCallback.removeListener('GAME_EVENT', this);
         Global.MessageCallback.removeListener('UpdateGameBg', this);
+        Global.MessageCallback.removeListener('SettingRequestExitGame', this);
 	},
 
 	enterHall: function () {

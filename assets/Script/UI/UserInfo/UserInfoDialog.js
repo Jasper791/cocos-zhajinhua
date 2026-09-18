@@ -26,7 +26,7 @@ cc.Class({
 
         this.nicknameText.string = Global.UserModel.nickname || '玩家';
         this.idText.string = Global.UserModel.uid;
-        this.goldNumText.string = Global.UserModel.gold;
+        this.goldNumText.string = Global.UserModel.roomCard;
 
         if(Global.UserModel.sex === 0){
             this.sexLabel.string = "男";
@@ -34,8 +34,22 @@ cc.Class({
             this.sexLabel.string = "女";
         }
 
+          function maskWalletAddress(
+            address,
+            start,
+            end
+        ) {
+            if (!address) return '';
+
+            if (address.length <= start + end) {
+                return address;
+            }
+
+            return `${address.slice(0, start)}...${address.slice(-end)}`;
+        }
+
         this.phoneLabel.string = Global.UserModel.mobilePhone;
-        this.addressLabel.string = Global.UserModel.location;
+        this.addressLabel.string = maskWalletAddress(Global.UserModel.account,4,6);
     },
 
     start () {
@@ -73,7 +87,7 @@ cc.Class({
                 Global.DialogManager.createDialog('UI/Setting/SettingDialog');
                 break;
             case 'addGold':
-                Global.DialogManager.addTipDialog("暂未开启");
+                // Global.DialogManager.addTipDialog("暂未开启");
                 break;
             case 'logout':
                 Global.NetworkLogic.disconnect(false);

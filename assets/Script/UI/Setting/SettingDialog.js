@@ -207,9 +207,17 @@ cc.Class({
                 Global.MessageCallback.emitMessage("UpdateGameCardBg");
                 break;
             case 'exit':
+                // ========== 修复: 原来这里调用 cc.game.end() ==========
+                //   cc.game.end() 只是停止 Cocos 引擎的主循环(不再 update/渲染),
+                //   既不会关闭网页/App, 也不会真正"离开房间回大厅",
+                //   表现就是点了"确定"、弹窗关了, 但游戏画面卡住/什么都没发生。
+                //   现在改成: 关掉这个设置弹窗, 并发一条全局消息, 交给当前打开的游戏
+                //   主界面(如 SZMainDialog)自己去执行"离开房间→回大厅"的完整流程
+                //   (包含"游戏进行中要先发解散申请"等特殊情况判断)。
                 Global.DialogManager.addPopDialog("是否退出游戏", function () {
-                    cc.game.end();
-                }, function () {});
+                    Global.DialogManager.destroyDialog(this);
+                    Global.MessageCallback.emitMessage('SettingRequestExitGame');
+                }.bind(this), function () {});
                 break;
         }
     }
