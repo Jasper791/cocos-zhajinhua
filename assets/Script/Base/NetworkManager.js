@@ -4,6 +4,12 @@ let pomelo = window.pomelo;
 
 let networkManager = module.exports = {};
 
+const errorCode = {
+    500: '服务器错误',
+    501: '请求参数错误',
+    311:'该房间暂不支持加入'
+}
+
 networkManager.init = function (params,cb) {
     console.log(params)
     pomelo.init({
@@ -22,23 +28,24 @@ networkManager.request = function (route, msg, cbSuccess, cbFail) {
     console.log('Send:' + route, msg);
     pomelo.request(route, msg, function (data) {
         console.log('Receive:' + (((typeof cbSuccess) === 'string')?cbSuccess:route), data);
+        const {code} = data;
 
         // 如果含有updateUserData字段，则是更新数据
         if ("updateUserData" in data){
             Global.MessageCallback.emitMessage("UpdateUserInfoPush", data.updateUserData);
         }
 
-        if (data.code !== Global.Code.OK) {
+        if (code !== Global.Code.OK) {
             Global.DialogManager.removeLoadingCircle();
 
             if (!!cbFail && (typeof (cbFail) === 'function')){
                 cbFail(data);
                 return;
             }
-            if (!!Global.Code[data.code]) {
-                Global.DialogManager.addTipDialog(Global.Code[data.code]);
+            if (!!Global.Code[code]) {
+                Global.DialogManager.addTipDialog(Global.Code[code]);
             } else {
-                Global.DialogManager.addTipDialog('游戏错误，错误码：' + data.code);
+                Global.DialogManager.addTipDialog(errorCode[code] || '游戏错误，错误码：' + code);
             }
         }else{
             if (!!cbSuccess){
