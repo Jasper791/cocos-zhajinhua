@@ -813,7 +813,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 540,
-      "height": 50.4
+      "height": 40
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -857,11 +857,7 @@
       "__id__": 15
     },
     "_enabled": true,
-    "_materials": [
-      {
-        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
-      }
-    ],
+    "_materials": [],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_string": "官方网址已经复制，欢迎推荐给您的好友",
