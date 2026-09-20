@@ -15,7 +15,7 @@ cc.Class({
 	},
 
 	refrushLayout: function () {
-		this.bureau.string = this.curIndex+1;
+		this.bureau.string = this.curIndex + 1;
 		let dataArray = this.list[this.curIndex];
 		for (let node of this.layout.children) {
 			node.destroy();
@@ -24,15 +24,15 @@ cc.Class({
 			let data = dataArray[i];
 			let node = cc.instantiate(this.itemNode);
 			node.active = true;
-			cc.find('bg1', node).active = (i%2 == 0);
-			cc.find('bg2', node).active = (i%2 == 1);
+			cc.find('bg1', node).active = (i % 2 == 0);
+			cc.find('bg2', node).active = (i % 2 == 1);
 			for (let i = 0; i < data.cards.length; ++i) {
-				let cardNode = cc.find('card'+(i+1), node);
-				Global.CCHelper.updateSpriteFrame('Game/Cards/'+data.cards[i], cardNode.getComponent(cc.Sprite));
+				let cardNode = cc.find('card' + (i + 1), node);
+				Global.CCHelper.updateSpriteFrame('Game/Cards/' + data.cards[i], cardNode.getComponent(cc.Sprite));
 			}
 			let cardType = SZLogic.getCardsType(data.cards);
 			let urls = ['', 'danzhang', 'duizi', 'shunzi', 'jinhua', 'shunjin', 'baozi'];
-			Global.CCHelper.updateSpriteFrame('Game/Sanzhang/'+urls[cardType], cc.find('cardtype', node).getComponent(cc.Sprite));
+			Global.CCHelper.updateSpriteFrame('Game/Sanzhang/' + urls[cardType], cc.find('cardtype', node).getComponent(cc.Sprite));
 			let stateNode = cc.find('state', node);
 			if (data.winScore < 0) {
 				let url = 'Game/Sanzhang/bipaishibai';
@@ -46,27 +46,34 @@ cc.Class({
 			}
 			// ========== 防御性: cc.find 和 getComponent 都可能返回 null ==========
 			let pourNode = cc.find('pour', node);
-			if (pourNode) { let lbl = pourNode.getComponent(cc.Label); if (lbl) lbl.string = data.pourScore; }
-			if (data.winScore > 0) {
-				let winNode = cc.find('win', node);
-				if (winNode) {
-					winNode.active = true;
-					let lbl = winNode.getComponent(cc.Label);
-					if (lbl) lbl.string = '+' + parseInt(data.winScore);
-				}
-				let loseNode = cc.find('lose', node);
-				if (loseNode) loseNode.active = false;
+			const { winScore } = data;
+
+			if (pourNode) {
+				let lbl = pourNode.getComponent(cc.Label);
+				const winScoreStr = winScore > 0 ? `+${parseInt(winScore)}` : `${parseInt(winScore)}`;
+				if (lbl) lbl.string = `${winScoreStr}`;
 			}
-			else {
-				let loseNode = cc.find('lose', node);
-				if (loseNode) {
-					loseNode.active = true;
-					let lbl = loseNode.getComponent(cc.Label);
-					if (lbl) lbl.string = parseInt(data.winScore);
-				}
-				let winNode = cc.find('win', node);
-				if (winNode) winNode.active = false;
-			}
+			// if (pourNode) { let lbl = pourNode.getComponent(cc.Label); if (lbl) lbl.string = data.pourScore; }
+			// if (data.winScore > 0) {
+			// 	let winNode = cc.find('win', node);
+			// 	if (winNode) {
+			// 		winNode.active = true;
+			// 		let lbl = winNode.getComponent(cc.Label);
+			// 		if (lbl) lbl.string = '+' + parseInt(data.winScore);
+			// 	}
+			// 	let loseNode = cc.find('lose', node);
+			// 	if (loseNode) loseNode.active = false;
+			// }
+			// else {
+			// 	let loseNode = cc.find('lose', node);
+			// 	if (loseNode) {
+			// 		loseNode.active = true;
+			// 		let lbl = loseNode.getComponent(cc.Label);
+			// 		if (lbl) lbl.string = parseInt(data.winScore);
+			// 	}
+			// 	let winNode = cc.find('win', node);
+			// 	if (winNode) winNode.active = false;
+			// }
 			let avatarNode = cc.find('avatar', node);
 			if (avatarNode) {
 				let sprite = avatarNode.getComponent(cc.Sprite);
@@ -81,15 +88,15 @@ cc.Class({
 	},
 
 	onLeftClick: function () {
-		-- this.curIndex;
+		--this.curIndex;
 		if (this.curIndex < 0) {
-			this.curIndex = this.list.length-1;
+			this.curIndex = this.list.length - 1;
 		}
 		this.refrushLayout();
 	},
 
 	onRightClick: function () {
-		++ this.curIndex;
+		++this.curIndex;
 		if (this.curIndex >= this.list.length) {
 			this.curIndex = 0;
 		}
