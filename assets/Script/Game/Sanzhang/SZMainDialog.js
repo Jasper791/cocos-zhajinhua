@@ -1076,11 +1076,28 @@ cc.Class({
 				}
 			}
 			else if(msg.type === RoomProto.ASK_FOR_DISMISS_PUSH) {
-				if (!Global.DialogManager.isDialogExit('Game/DismissNode')) {
+				// ========== 排查"发起解散申请后, 其他玩家没弹出投票弹窗": 之前这里完全没有日志 ==========
+				//   加日志后, 复现时看其他玩家控制台有没有这几行, 就能区分:
+				//   - 完全没出现 → 推送没到客户端(先查服务端有没有广播给房间内所有人, 而不是只回给发起人)
+				//   - 出现了 "忽略: gameInited=false" → 客户端顶层 guard 把消息吞了
+				//   - 出现了 "isDialogExit=true, 跳过" → DialogManager 状态判断有问题, 弹窗被跳过创建
+				//   - 出现了 "→ createDialog" 但用户依然看不到弹窗 → Game/DismissNode 预制体/UI层级本身的问题
+				if (!SZModel.getGameInited()) {
+					console.log('[SZMainDialog] ASK_FOR_DISMISS_PUSH 忽略: gameInited=false, data=' + this._safeStringify(msg.data, 2));
+					return;
+				}
+				var dismissAlreadyExist = Global.DialogManager.isDialogExit('Game/DismissNode');
+				console.log('[SZMainDialog] ASK_FOR_DISMISS_PUSH 收到 myChairID=' + this._safeStringify(SZModel.getMyChairID(), 2)
+					+ ' isDialogExit(Game/DismissNode)=' + dismissAlreadyExist
+					+ ' data=' + this._safeStringify(msg.data, 2));
+				if (!dismissAlreadyExist) {
 					msg.data.myChairID = SZModel.getMyChairID();
 					Global.DialogManager.createDialog('Game/DismissNode', msg.data, function (dialog) {
+						console.log('[SZMainDialog] ASK_FOR_DISMISS_PUSH → createDialog(Game/DismissNode) 完成, dialog=' + !!dialog);
 						Global.DialogManager.removeLoadingCircle();
 					});
+				} else {
+					console.log('[SZMainDialog] ASK_FOR_DISMISS_PUSH 跳过: Game/DismissNode 已存在');
 				}
 			}
 			else if(msg.type === RoomProto.USER_CHANGE_SEAT_PUSH) {
@@ -1564,7 +1581,6 @@ cc.Class({
 		console.log('[SZMainDialog.onExitClick] param=' + this._safeStringify(param, 2));
 		if (param != 'backhall') {
 			this.onSwitchClick();
-			return;
 		}
 		this._leaveOrDismissRoom('onExitClick backhall');
 	},
@@ -1824,7 +1840,10 @@ cc.Class({
 	},
 
 	onSwitchClick: function () {
-		if (!SZModel.getGameInited()) { return; }
+		if (!SZModel.getGameInited()) { 
+			console.log('!SZModel.getGameInited() return',SZModel.getGameInited() )
+			return;
+		 }
 		Global.AudioManager.playCommonSoundClickButton();
 		// ========== 防御性: 预制体中未创建 Setting 相关节点时跳过 ==========
 		let dismissBtnNode = cc.find('Setting/bg/DismissButton/Sprite', this.node);

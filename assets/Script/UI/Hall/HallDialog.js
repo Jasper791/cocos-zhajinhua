@@ -335,7 +335,7 @@ cc.Class({
         // 使用 HeadImgLoader 加载头像 (支持本地路径和远程 URL, 含兜底)
         Global.CCHelper.updateAvatarFrame(Global.UserModel.avatar, this.headIcon);
         this.uidLabel.string = "ID:" + Global.UserModel.uid;
-        
+
         function maskWalletAddress(
             address,
             start,
@@ -373,8 +373,10 @@ cc.Class({
                 Global.DialogManager.createDialog('UI/UserInfo/UserInfoDialog');
                 break;
             case 'shop':
-            case 'addGold':
                 Global.DialogManager.addTipDialog("暂未开启，敬请期待");
+                break;
+            case 'addGold':
+                Global.DialogManager.createDialog('UI/Card/ExchangeCardDialog');
                 break;
             case 'createRoom':
                 Global.DialogManager.createDialog('UI/Room/CreateRoomDialog');

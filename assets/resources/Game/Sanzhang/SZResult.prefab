@@ -2704,7 +2704,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "Button",
+    "_name": "FanhuiDating",
     "_objFlags": 0,
     "_parent": {
       "__id__": 1
@@ -2812,7 +2812,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        0,
+        102.665,
         0,
         0,
         0,
@@ -2880,8 +2880,8 @@
     "alignMode": 0,
     "_target": null,
     "_alignFlags": 45,
-    "_left": 0,
-    "_right": 0,
+    "_left": 102.665,
+    "_right": -102.665,
     "_top": 0,
     "_bottom": 0,
     "_verticalCenter": 0,
@@ -3014,7 +3014,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "Button",
+    "_name": "WeixinButton",
     "_objFlags": 0,
     "_parent": {
       "__id__": 1
@@ -3024,7 +3024,7 @@
         "__id__": 83
       }
     ],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 87
@@ -3432,7 +3432,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        0,
+        164.584,
         0,
         0,
         0,
@@ -3500,8 +3500,8 @@
     "alignMode": 0,
     "_target": null,
     "_alignFlags": 45,
-    "_left": 0,
-    "_right": 0,
+    "_left": 164.584,
+    "_right": -164.584,
     "_top": 0,
     "_bottom": 0,
     "_verticalCenter": 0,

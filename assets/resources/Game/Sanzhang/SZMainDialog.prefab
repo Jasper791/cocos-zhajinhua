@@ -31541,7 +31541,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "Button",
+    "_name": "MoreButton",
     "_objFlags": 0,
     "_parent": {
       "__id__": 877
@@ -31853,7 +31853,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "Button",
+    "_name": "RefreshButton",
     "_objFlags": 0,
     "_parent": {
       "__id__": 877
@@ -31894,7 +31894,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -79,
+        -159,
         0,
         0,
         0,
@@ -31961,7 +31961,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -108.86599999999999,
+        0,
         0,
         0,
         0,
@@ -32029,8 +32029,8 @@
     "alignMode": 0,
     "_target": null,
     "_alignFlags": 45,
-    "_left": -146.36599999999999,
-    "_right": 71.366,
+    "_left": -37.5,
+    "_right": -37.499999999999986,
     "_top": -37.5,
     "_bottom": -37.5,
     "_verticalCenter": 0,
@@ -32593,7 +32593,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        -230,
+        -70,
         0,
         0,
         0,
