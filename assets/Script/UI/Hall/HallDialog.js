@@ -190,6 +190,27 @@ cc.Class({
         }
     },
 
+    // 每次大厅显示(首次创建、从游戏/其他界面返回)都向服务端拉一次最新房卡余额,
+    // 避免创建房间/结算扣卡后, 本地 UserModel.roomCard 仍是旧值
+    onEnable: function () {
+        this.refreshRoomCardBalance();
+    },
+
+    refreshRoomCardBalance: function () {
+        Global.API.hall.getRoomCardBalanceRequest(function (res) {
+            if (!cc.isValid(this)) { return; } // 响应回来时大厅可能已被销毁
+            let balance = Global.UserModel.parseRoomCardBalance(res);
+            if (isNaN(balance)) {
+                console.warn('[HALL] 房卡余额响应无法解析:', res);
+                return;
+            }
+            if (Number(Global.UserModel.roomCard) !== balance) {
+                Global.UserModel.setProperties({ roomCard: balance });
+                this.updatePlayerInfo();
+            }
+        }.bind(this));
+    },
+
     onDestroy: function () {
         Global.MessageCallback.removeListener('SelfEntryRoomPush', this);
         Global.MessageCallback.removeListener('UpdateUserInfoUI', this);

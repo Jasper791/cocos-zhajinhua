@@ -538,7 +538,36 @@ cc.Class({
 	 */
 	_notifyExchangeSuccess: function (buyCount, txHash) {
 		console.log('[ExchangeCardDialog] 兑换成功, 房卡数量:', buyCount, ', 交易哈希:', txHash);
-		Global.DialogManager.addTipDialog('兑换成功! 已购买 ' + buyCount + ' 张房卡, 稍后到账');
+		Global.DialogManager.addTipDialog('兑换成功! 已购买 ' + buyCount + ' 张房卡, 到账中...');
+		this._pollRoomCardBalance();
+	},
+
+	/*
+	 * 服务端是监听链上事件后异步入账, tx.wait() 返回时未必已入账,
+	 * 所以每隔几秒查一次房卡余额, 发现变化后同步到 UserModel 并通知大厅刷新。
+	 * 注意: 回调里不使用 this, 弹窗被关闭销毁后轮询仍可继续。
+	 */
+	_pollRoomCardBalance: function () {
+		var oldCard = Number(Global.UserModel.roomCard) || 0;
+		var tries = 0, maxTries = 10, interval = 3000;
+
+		var poll = function () {
+			// 期间如果已被服务端推送(UpdateUserInfoPush)更新过, 就不用再查了
+			if ((Number(Global.UserModel.roomCard) || 0) !== oldCard) { return; }
+			tries++;
+			Global.API.hall.getRoomCardBalanceRequest(function (res) {
+				console.log('[ExchangeCardDialog] 房卡余额响应:', res);
+				var balance = Global.UserModel.parseRoomCardBalance(res);
+
+				if (!isNaN(balance) && balance !== oldCard) {
+					Global.UserModel.setProperties({ roomCard: balance });
+					Global.MessageCallback.emitMessage('UpdateUserInfoUI');
+					return;
+				}
+				if (tries < maxTries) { setTimeout(poll, interval); }
+			});
+		};
+		setTimeout(poll, interval);
 	},
 
 	/* ==================== 工具方法 ==================== */
