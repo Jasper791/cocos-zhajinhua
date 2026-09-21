@@ -4,12 +4,6 @@ let pomelo = window.pomelo;
 
 let networkManager = module.exports = {};
 
-const errorCode = {
-    500: '服务器错误',
-    501: '请求参数错误',
-    311:'该房间暂不支持加入'
-}
-
 networkManager.init = function (params,cb) {
     console.log(params)
     pomelo.init({
@@ -45,7 +39,7 @@ networkManager.request = function (route, msg, cbSuccess, cbFail) {
             if (!!Global.Code[code]) {
                 Global.DialogManager.addTipDialog(Global.Code[code]);
             } else {
-                Global.DialogManager.addTipDialog(errorCode[code] || '游戏错误，错误码：' + code);
+                Global.DialogManager.addTipDialog('游戏错误，错误码：' + code);
             }
         }else{
             if (!!cbSuccess){

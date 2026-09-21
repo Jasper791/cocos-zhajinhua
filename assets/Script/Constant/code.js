@@ -15,11 +15,15 @@ let constant = function () {
     this.USER_DATA_LOCKED = 12;                     // 用户数据被锁定
     this.NOT_ENOUGH_SCORE = 13;                     // 积分不足
 
+    // 房间相关
+    this.BYSTANDERS_DISABLED_JOIN = 311;
+    this.ROOM_END = 314 // 新增错误码  314 ， 表示 该房间已结束(所有局数已打完)，无法加入 
+
     // 帐号相关
     this.ACCOUNT_OR_PASSWORD_ERROR = 101;           // 账号或密码错误
     this.GET_HALL_SERVERS_FAIL = 102;               // 获取大厅服务器失败
     this.ACCOUNT_EXIST = 103;                       // 账号已存在
-    this.ACCOUNT_NOT_EXIST =  104;                  // 帐号不存在
+    this.ACCOUNT_NOT_EXIST = 104;                  // 帐号不存在
     this.NOT_FIND_BIND_PHONE = 105;                 // 该手机号未绑定
     this.PHONE_ALREADY_BIND = 106;                  // 该手机号已被绑定，无法重复绑定
     this.NOT_FIND_USER = 107;                       // 用户不存在
@@ -108,6 +112,9 @@ let constant = function () {
 
     this[this.WALLET_CHALLENGE_EXPIRED] = '钱包签名挑战已过期或不存在，请重新发起';
     this[this.WALLET_SIGNATURE_MISMATCH] = '钱包签名校验失败，请重新签名';
+
+    this[this.BYSTANDERS_DISABLED_JOIN] = '不允许旁观或中途进入，请稍后再试'
+    this[this.ROOM_END] = '房间已结束'
 
     this[500] = '请求超时';
 

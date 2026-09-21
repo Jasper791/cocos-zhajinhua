@@ -1001,6 +1001,7 @@ cc.Class({
 			else if(msg.type === RoomProto.GAME_END_PUSH) {
 				// ========== 问题2: 房间级总结算 414 已到 → 解除看门狗 ==========
 				this._disarmFinalSettlementWatchdog();
+				this._closeDismissDialog('GAME_END_PUSH');
 				if (this._szFinalSettlementShown) { return; }
 				try {
 					// 3 级 fallback 取结算数组 (兼容不同服务端字段名)
@@ -1033,6 +1034,7 @@ cc.Class({
 			else if(msg.type === RoomProto.ROOM_DISMISS_PUSH) {
 				// ========== 问题2: 房间解散 405 已到 → 解除看门狗 (无论自然结束还是强踢都有后续处理) ==========
 				this._disarmFinalSettlementWatchdog();
+				this._closeDismissDialog('ROOM_DISMISS_PUSH');
 				// dismissReason: 0=RDR_NONE(自然结束/局满) 1=BUREAU_FINISHED 2=OWNER_ASK 3=LOW_SCORE…
 				//   RDR_NONE(0)/BUREAU_FINISHED → 必须弹 SZResult 总结算, 否则回大厅
 				var reason = (msg && msg.data && (msg.data.reason != null)) ? msg.data.reason : -1;
@@ -1621,7 +1623,28 @@ cc.Class({
 		}
 	},
 
+	/**
+	 * 关闭解散投票弹窗 (Game/DismissNode)。
+	 * 该弹窗由 ASK_FOR_DISMISS_PUSH 通过 DialogManager.createDialog 独立创建, 不是 SZMainDialog 的子节点,
+	 * 销毁 SZMainDialog 不会连带销毁它, 所以在 405/414/退出房间 等收尾路径必须显式关闭。
+	 */
+	_closeDismissDialog: function (logTag) {
+		try {
+			if (!Global || !Global.DialogManager) { return; }
+			var existed = (typeof Global.DialogManager.isDialogExit === 'function')
+				? Global.DialogManager.isDialogExit('Game/DismissNode') : true;
+			if (existed) {
+				Global.DialogManager.destroyDialog('Game/DismissNode');
+				console.log('[SZMainDialog._closeDismissDialog] 关闭解散弹窗 (' + (logTag || '') + ')');
+			}
+		} catch (e) {
+			console.error('[SZMainDialog._closeDismissDialog] err:', e);
+		}
+	},
+
 	onDestroy: function () {
+		// 兜底: 主界面销毁时, 不允许解散弹窗残留在大厅上
+		this._closeDismissDialog('onDestroy');
 		SZModel.onDestroy();
 
 		// ========== 问题2: 清理总结算看门狗定时器, 防销毁后空引用回调 ==========
@@ -1749,7 +1772,7 @@ cc.Class({
 		//          销毁 SZMainDialog 并不会连带销毁它们), 导致这两个弹窗残留悬浮在新打开的大厅界面之上。
 		//   修复: 在销毁 SZMainDialog 之前, 统一尝试销毁这两个弹窗 (存在才销毁, 全程 try/catch 兜底,
 		//         避免其中任一异常打断整个 enterHall 闭环)。
-		var extraDialogsToClose = ['Game/Sanzhang/SZResult', 'Game/Sanzhang/SZReview'];
+		var extraDialogsToClose = ['Game/DismissNode', 'Game/Sanzhang/SZResult', 'Game/Sanzhang/SZReview'];
 		for (var _i = 0; _i < extraDialogsToClose.length; _i++) {
 			var _dlgPath = extraDialogsToClose[_i];
 			try {

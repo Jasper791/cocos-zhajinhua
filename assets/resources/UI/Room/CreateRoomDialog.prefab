@@ -24696,7 +24696,11 @@
       "__id__": 652
     },
     "_enabled": true,
-    "_materials": [],
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
@@ -24735,7 +24739,7 @@
       "__id__": 651
     },
     "_children": [],
-    "_active": false,
+    "_active": true,
     "_components": [
       {
         "__id__": 656
@@ -24754,8 +24758,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 31.68,
-      "height": 30
+      "width": 57.78,
+      "height": 37.8
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -24766,8 +24770,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        50,
-        0,
+        6,
+        2.934,
         0,
         0,
         0,
@@ -24799,12 +24803,16 @@
       "__id__": 655
     },
     "_enabled": true,
-    "_materials": [],
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_string": "x2",
-    "_N$string": "x2",
-    "_fontSize": 30,
+    "_string": "(房卡*1)",
+    "_N$string": "(房卡*1)",
+    "_fontSize": 16,
     "_lineHeight": 30,
     "_enableWrapText": true,
     "_N$file": null,
@@ -25442,7 +25450,7 @@
       "__id__": 670
     },
     "_children": [],
-    "_active": false,
+    "_active": true,
     "_components": [
       {
         "__id__": 675
@@ -25461,8 +25469,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 31.68,
-      "height": 30
+      "width": 57.78,
+      "height": 37.8
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -25473,7 +25481,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        50,
+        0,
         0,
         0,
         0,
@@ -25506,12 +25514,16 @@
       "__id__": 674
     },
     "_enabled": true,
-    "_materials": [],
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_string": "x3",
-    "_N$string": "x3",
-    "_fontSize": 30,
+    "_string": "(房卡*2)",
+    "_N$string": "(房卡*2)",
+    "_fontSize": 16,
     "_lineHeight": 30,
     "_enableWrapText": true,
     "_N$file": null,
@@ -26149,7 +26161,7 @@
       "__id__": 689
     },
     "_children": [],
-    "_active": false,
+    "_active": true,
     "_components": [
       {
         "__id__": 694
@@ -26168,8 +26180,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 31.68,
-      "height": 30
+      "width": 57.78,
+      "height": 37.8
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -26180,8 +26192,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        50,
-        0,
+        -2,
+        2.934,
         0,
         0,
         0,
@@ -26213,12 +26225,16 @@
       "__id__": 693
     },
     "_enabled": true,
-    "_materials": [],
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_string": "x3",
-    "_N$string": "x3",
-    "_fontSize": 30,
+    "_string": "(房卡*2)",
+    "_N$string": "(房卡*2)",
+    "_fontSize": 16,
     "_lineHeight": 30,
     "_enableWrapText": true,
     "_N$file": null,
@@ -26856,7 +26872,7 @@
       "__id__": 708
     },
     "_children": [],
-    "_active": false,
+    "_active": true,
     "_components": [
       {
         "__id__": 713
@@ -26875,8 +26891,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 31.68,
-      "height": 30
+      "width": 57.78,
+      "height": 37.8
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -26887,7 +26903,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        50,
+        7,
         0,
         0,
         0,
@@ -26920,12 +26936,16 @@
       "__id__": 712
     },
     "_enabled": true,
-    "_materials": [],
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_string": "x3",
-    "_N$string": "x3",
-    "_fontSize": 30,
+    "_string": "(房卡*2)",
+    "_N$string": "(房卡*2)",
+    "_fontSize": 16,
     "_lineHeight": 30,
     "_enableWrapText": true,
     "_N$file": null,
@@ -37507,7 +37527,7 @@
         "__id__": 1004
       }
     ],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 1007
