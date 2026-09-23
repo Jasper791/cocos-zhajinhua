@@ -23,7 +23,9 @@ cc.Class({
 		let dismissRejected = false; // 本次刷新中，是否有玩家明确拒绝了解散
 
 		for (let i = 0; i < data.nameArr.length; ++i) {
-			if (data.nameArr[i] == null) {
+			if (!data.nameArr[i]) {
+				// 跳过空座位：nameArr[i] 可能是 null，也可能是空字符串 ""，
+				// 用 == null 判断漏掉了空字符串的情况，导致空座位也会去加载不存在的头像资源
 				continue;
 			}
 			let node = cc.instantiate(item);
