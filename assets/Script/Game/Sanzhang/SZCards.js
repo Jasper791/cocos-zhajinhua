@@ -75,7 +75,24 @@ cc.Class({
 			}
 		} catch (_) {}
 		var hc = SZModel.getHandCardsByChairID(chairID);
-		return hc || null;
+		if (!hc) { return null; }
+		// ========== 修复: 全0占位数组([0,0,0])不能简单等同于"没发牌" ==========
+		//   对方玩家的真实牌值本来就一直对我隐藏(防作弊), 已发牌之后 cards[i] 依然是 0,
+		//   跟"还没发牌"时的占位数组长得一模一样, 不能只看牌值来判断.
+		//   正确依据是游戏阶段: gameStatus==NONE(等待/回合间, 还没开局) 才是真的没发牌;
+		//   进入 SEND_CARDS/POUR_SCORE/SHOW_CARDS/RESULT 等阶段说明已经发牌,
+		//   哪怕值还是0(对方牌被隐藏), 也要照常返回数组, 交给 sendCards() 渲染成牌背.
+		if (Array.isArray(hc) && hc.length === 3 && hc[0] === 0 && hc[1] === 0 && hc[2] === 0) {
+			var dealt = true;
+			try {
+				var gs = SZModel.getGameStatus && SZModel.getGameStatus();
+				if (SZProto && SZProto.gameStatus && gs === SZProto.gameStatus.NONE) {
+					dealt = false;
+				}
+			} catch (_) { dealt = true; }
+			if (!dealt) { return null; }
+		}
+		return hc;
 	},
 
 	/**

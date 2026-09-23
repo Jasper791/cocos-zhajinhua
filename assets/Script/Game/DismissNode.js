@@ -19,6 +19,9 @@ cc.Class({
 		for (let node of layout.children) {
 			node.destroy();
 		}
+
+		let dismissRejected = false; // 本次刷新中，是否有玩家明确拒绝了解散
+
 		for (let i = 0; i < data.nameArr.length; ++i) {
 			if (data.nameArr[i] == null) {
 				continue;
@@ -29,29 +32,51 @@ cc.Class({
 			node.y = 0;
 
 			cc.find('name', node).getComponent(cc.Label).string = data.nameArr[i] || '';
+
+			let jiesanNode = cc.find('jiesan', node);
+			// NOTE: 需要在 item1 预制体中新增一个"拒绝解散"标识节点，命名为 jujue_flag
+			// （名字可按实际项目预制体结构调整），用于和"未表态"状态区分开
+			let jujueNode = cc.find('jujue_flag', node);
+
 			if (data.chairIDArr[i] == null) {
-				cc.find('jiesan', node).active = false;
+				// 尚未表态：两个状态图标都不显示
+				jiesanNode.active = false;
+				if (jujueNode) jujueNode.active = false;
 			}
 			else if (data.chairIDArr[i] == true) {
-				cc.find('jiesan', node).active = true;
+				// 已同意解散
+				jiesanNode.active = true;
+				if (jujueNode) jujueNode.active = false;
 			}
 			else {
-				cc.find('jiesan', node).active = false;
-				Global.DialogManager.destroyDialog('Game/DismissNode');
-				return;
+				// 已明确拒绝解散：单独标识，不与"未表态"混淆
+				jiesanNode.active = false;
+				if (jujueNode) jujueNode.active = true;
+				dismissRejected = true;
 			}
-			cc.find('online', node).getComponent(cc.Label).string = data.onlineArr[i]? '在线':'离线';
+
+			cc.find('online', node).getComponent(cc.Label).string = data.onlineArr[i] ? '在线' : '离线';
 			Global.CCHelper.updateSpriteFrame(data.avatarArr[i], cc.find('head', node).getComponent(cc.Sprite));
 		}
+
 		if (data.chairIDArr[this.dialogParameters.myChairID] == true) {
 			cc.find('jujue', this.node).active = false;
 			cc.find('tongyi', this.node).active = false;
 		}
+
 		this.scheduleOnce(() => {
 			if (layout.width >= 500) {
-				cc.find('bg', this.node).width = layout.width+100;
+				cc.find('bg', this.node).width = layout.width + 100;
 			}
 		}, 0);
+
+		// 等所有玩家状态都渲染完成之后，如果有人拒绝解散，再关闭弹窗
+		// 延迟一小段时间，让所有客户端都能看清"谁拒绝了"这个状态，而不是弹窗突然消失
+		if (dismissRejected) {
+			this.scheduleOnce(() => {
+				Global.DialogManager.destroyDialog('Game/DismissNode');
+			}, 1);
+		}
 	},
 
 	messageCallbackHandler: function(router, msg) {

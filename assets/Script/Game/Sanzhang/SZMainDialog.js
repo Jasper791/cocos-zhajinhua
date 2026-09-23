@@ -1441,7 +1441,7 @@ cc.Class({
 		// 坐标 JSON 现存于 userInfo.location (服务端 location 列); userInfo.address 是 0x 钱包地址, 不能用来取坐标
 		try { add1 = JSON.parse(roomUserInfo.userInfo.location); } catch(e) {}
 		if (!add1) {
-			Global.DialogManager.addPopDialog(`玩家${roomUserInfo.userInfo.nickname}定位未知！`, function() { });
+			// Global.DialogManager.addPopDialog(`玩家${roomUserInfo.userInfo.nickname}定位未知！`, function() { });
 			return;
 		}
 		for (let i = 0; i < SZModel.getChairCount(); ++i) {

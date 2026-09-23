@@ -9,6 +9,8 @@ var GameMessageRouter = 'game.gameHandler.gameMessageNotify';
 cc.Class({
 	extends: cc.Component,
 	properties: {
+		textPanle:cc.Node, // 
+		textContent:cc.Node 
 	},
 
 	onLoad: function () {
@@ -85,6 +87,8 @@ cc.Class({
 
 	onButtonClick: function (event, param) {
 		Global.AudioManager.playCommonSoundClickButton();
+		this.textPanle.active = true
+		this.textContent.active = true
 		cc.find('bg', this.node).active = true;
 		cc.find('Panel', this.node).active = true;
 		cc.find('Button', this.node).active = false;

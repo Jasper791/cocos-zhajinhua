@@ -51954,7 +51954,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "Button",
+    "_name": "MessageButton",
     "_objFlags": 0,
     "_parent": {
       "__id__": 1231
@@ -51986,8 +51986,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 65,
-      "height": 65
+      "width": 140,
+      "height": 140
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -52063,7 +52063,7 @@
       "ctor": "Float64Array",
       "array": [
         0,
-        43.546,
+        0,
         0,
         0,
         0,
@@ -52238,9 +52238,9 @@
     "_target": null,
     "_alignFlags": 36,
     "_left": 0,
-    "_right": 85.51800000000003,
+    "_right": 48.01800000000003,
     "_top": 0,
-    "_bottom": 155.01299999999998,
+    "_bottom": 117.51299999999998,
     "_verticalCenter": 0,
     "_horizontalCenter": 0,
     "_isAbsLeft": true,
