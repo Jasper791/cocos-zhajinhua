@@ -903,34 +903,50 @@ cc.Class({
 	},
 
 	addHeadClickEvent: function (node) {
+		if (!node) {
+			console.error('[SZMainDialog.addHeadClickEvent] msgbg 节点不存在, 跳过绑定点击事件');
+			return;
+		}
 		node.on(cc.Node.EventType.TOUCH_START, () => {
-			let myChair = SZModel.getMyChairID();
-			if (myChair == null || myChair >= SZModel.getChairCount()) {
-				Global.DialogManager.addTipDialog('观战玩家无法查看详细信息');
-				return;
+			try {
+				let myChair = SZModel.getMyChairID();
+				if (myChair == null || myChair >= SZModel.getChairCount()) {
+					Global.DialogManager.addTipDialog('观战玩家无法查看详细信息');
+					return;
+				}
+				if (node.lastClick && Date.now()-node.lastClick < 500) { /* 防止重复点击 */ 
+					return;
+				}
+				node.lastClick = Date.now();
+				let logic = node.parent && node.parent.getComponent('SZHead');
+				if (!logic) {
+					console.error('[SZMainDialog.addHeadClickEvent] 找不到 SZHead 组件, 无法查看详情');
+					return;
+				}
+				let user = SZModel.getUserByChairID(logic.getChairID());
+				if (!user || !user.userInfo) {
+					console.log('[SZMainDialog.addHeadClickEvent] 该座位暂无玩家数据, chairID=' + logic.getChairID());
+					return;
+				}
+				// 坐标 JSON 现存于 userInfo.location (服务端 location 列); userInfo.address 是 0x 钱包地址, 不能用来取坐标
+				let coordinates = null;
+				try { coordinates = JSON.parse(user.userInfo.location); } catch(e) {}
+				let params = {
+					fromChairID: SZModel.getMyChairID(),
+					toChairID: logic.getChairID(),
+					avatar: user.userInfo.avatar,
+					id: user.userInfo.uid,
+					ip: user.userInfo.lastLoginIP,
+					location: user.userInfo.location,
+					x: coordinates? coordinates.x:'未知',
+					y: coordinates? coordinates.y:'未知',
+					gold: user.userInfo.score,
+					name: user.userInfo.nickname,
+				};
+				Global.DialogManager.createDialog('Chat/HeadDetail', params);
+			} catch (e) {
+				console.error('[SZMainDialog.addHeadClickEvent] 点击头像查看详情出错', e);
 			}
-			if (node.lastClick && Date.now()-node.lastClick < 500) { /* 防止重复点击 */ 
-				return;
-			}
-			node.lastClick = Date.now();
-			let logic = node.parent.getComponent('SZHead');
-			let user = SZModel.getUserByChairID(logic.getChairID());
-			// 坐标 JSON 现存于 userInfo.location (服务端 location 列); userInfo.address 是 0x 钱包地址, 不能用来取坐标
-			let coordinates = null;
-			try { coordinates = JSON.parse(user.userInfo.location); } catch(e) {}
-			let params = {
-				fromChairID: SZModel.getMyChairID(),
-				toChairID: logic.getChairID(),
-				avatar: user.userInfo.avatar,
-				id: user.userInfo.uid,
-				ip: user.userInfo.lastLoginIP,
-				location: user.userInfo.location,
-				x: coordinates? coordinates.x:'未知',
-				y: coordinates? coordinates.y:'未知',
-				gold: user.userInfo.score,
-				name: user.userInfo.nickname,
-			};
-			Global.DialogManager.createDialog('Chat/HeadDetail', params);
 		}, this);
 	},
 
@@ -2082,17 +2098,24 @@ cc.Class({
 		headPosArray = this.fitIphone(headPosArray);
 		cardPosArray = this.fitIphone(cardPosArray);
 		for (let i = 0; i < chairCount; ++i) {
-			let headNode = this.node.getChildByName('Head'+choosedArray[i]);
-			let cardsNode = this.node.getChildByName('Cards'+choosedArray[i]);
-			if (i > 0) {
-				headNode.setPosition(headPosArray[i]);
-				cardsNode.setPosition(cardPosArray[i]);
+			// ========== 修复"房间内信息点击没有反应"配套修复 ==========
+			//   单个座位(headNode/cardsNode 缺失、缺组件等)出错不该拖垮整个循环,
+			//   否则后面座位的 addHeadClickEvent 都不会被执行到, 表现为点头像没反应.
+			try {
+				let headNode = this.node.getChildByName('Head'+choosedArray[i]);
+				let cardsNode = this.node.getChildByName('Cards'+choosedArray[i]);
+				if (i > 0) {
+					headNode.setPosition(headPosArray[i]);
+					cardsNode.setPosition(cardPosArray[i]);
+				}
+				this.headNodeArray.push(headNode);
+				headNode.getComponent('SZHead').setIndex(i);
+				this.addHeadClickEvent(headNode.getChildByName('msgbg'));
+				this.cardsNodeArray.push(cardsNode);
+				cardsNode.getComponent('SZCards').setIndex(i);
+			} catch (e) {
+				console.error('[SZMainDialog.setHeadAndCard] 座位' + i + '(chair=' + choosedArray[i] + ') 初始化失败', e);
 			}
-			this.headNodeArray.push(headNode);
-			headNode.getComponent('SZHead').setIndex(i);
-			this.addHeadClickEvent(headNode.getChildByName('msgbg'));
-			this.cardsNodeArray.push(cardsNode);
-			cardsNode.getComponent('SZCards').setIndex(i);
 		}
 		for (let i = 1; i <= 10; ++i) {
 			if (choosedArray.indexOf(i) == -1) {
