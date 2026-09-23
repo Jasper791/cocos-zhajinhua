@@ -15,6 +15,11 @@ proto.ROOM_USER_INFO_CHANGE_PUSH       = 406; // 房间用户信息变化的推�
 
 proto.USER_CHAT_NOTIFY                 = 307; // 用户聊天通知
 proto.USER_CHAT_PUSH                   = 407; // 用户聊天推送
+// ========== 新增: 原文件里没有定义这个常量, 客户端也从没处理过 ==========
+//   USER_CHAT_REJECT_PUSH(421): 服务端聊天限流后, 只推给发起人自己, 告知"这条没有被转发"。
+//   数值 421 是按你给的协议表补上的, 字段结构(reason/剩余冷却秒数等)是参照同文件里其它
+//   xxxPush 构造函数的写法猜的, 请务必跟后端核对实际字段, 对不上的话改 userChatRejectPush 里的 data 即可。
+proto.USER_CHAT_REJECT_PUSH            = 421; // 用户聊天被限流拒绝的推送 (仅推发起人)
 
 proto.USER_OFF_LINE_PUSH               = 408; // 用户掉线的推送
 
@@ -89,6 +94,20 @@ proto.userChatPush = function (fromChairID, toChairID, msg) {
 			fromChairID: fromChairID,
 			toChairID: toChairID,
 			msg: msg,
+        },
+    };
+};
+
+// ========== 新增: 配套 USER_CHAT_REJECT_PUSH(421) 的构造函数 ==========
+//   字段是参照文件里其它 xxxPush 的风格猜的(chairID=被拒的发起人, reason=拒绝原因,
+//   waitSecond=还需等待多少秒才能再发), 请跟后端确认真实字段名/结构后再调整。
+proto.userChatRejectPush = function (chairID, reason, waitSecond) {
+    return {
+        type: proto.USER_CHAT_REJECT_PUSH,
+        data:{
+			chairID: chairID,
+			reason: reason,
+			waitSecond: waitSecond,
         },
     };
 };

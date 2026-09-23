@@ -25,6 +25,12 @@ proto.GAME_END_PUSH          = 409; /* 全部结束推送 */
 
 proto.GAME_CHAT_NOTIFY       = 310; /* 游戏聊天 */
 proto.GAME_CHAT_PUSH         = 410;
+// ========== 新增(占位, 未与后端确认): 游戏内聊天(表情/常用语/自定义文字)限流拒绝推送 ==========
+//   原文件没有这个协议, SZChat.js 发出去的消息(GAME_CHAT_NOTIFY=310)目前没有任何"被服务端拒绝"
+//   的反馈通道。421 是参照你给的 RoomProto UserChatRejectPush 编号选的、且刚好是 SZProto 4xx
+//   号段里下一个空位, 但这只是猜测, 后端如果没有按这个号实现, 这段代码不会生效(不会报错, 只是
+//   永远收不到)。真正启用前必须跟后端对齐: 协议号是否是421、是否复用同一个号段、data 字段结构。
+proto.GAME_CHAT_REJECT_PUSH  = 421; /* 游戏聊天被限流拒绝推送 (仅推发起人, 字段待后端确认) */
 
 proto.GAME_BUREAU_PUSH       = 411; /* 局数推送 */ 
 
@@ -234,6 +240,20 @@ proto.gameChatPush = function (chairID, type, msg, recipientID) {
 			type: type,
 			msg: msg,
 			recipientID: recipientID,
+		},
+	};
+};
+
+// ========== 新增(占位, 未与后端确认): 配套 GAME_CHAT_REJECT_PUSH ==========
+//   字段是照着 gameChatPush 的风格猜的(chairID=被拒的发起人, reason=拒绝原因,
+//   waitSecond=还要等多少秒), 跟后端对齐真实字段后再改。
+proto.gameChatRejectPush = function (chairID, reason, waitSecond) {
+	return {
+		type: this.GAME_CHAT_REJECT_PUSH,
+		data: {
+			chairID: chairID,
+			reason: reason,
+			waitSecond: waitSecond,
 		},
 	};
 };

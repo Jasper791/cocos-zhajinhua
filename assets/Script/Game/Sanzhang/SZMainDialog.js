@@ -903,6 +903,15 @@ cc.Class({
 	},
 
 	addHeadClickEvent: function (node) {
+		// ========== 修复"房间内信息点击没有反应" ==========
+		//   根因1: node(msgbg) 为 null 时 node.on(...) 直接抛异常, 且本函数是在 setHeadAndCard
+		//          的 for 循环里被调用的, 循环体没有 try/catch, 一旦某个座位异常就会中断循环,
+		//          导致后面所有座位都没能注册点击监听 —— 表现为"点头像完全没反应".
+		//   根因2: 点击回调内部 user / logic 为 null 时(座位数据还没同步到, 或找不到 SZHead
+		//          组件)直接访问 user.userInfo.xxx 会抛未捕获异常, createDialog 根本走不到,
+		//          界面上没有任何提示, 只有控制台一条报错.
+		//   修复: node 为空直接 return(不抛异常, 不中断外层循环); 回调整体包 try/catch,
+		//         并在拿到 logic/user 后做空值判断, 拿不到就给提示或静默跳过而不是崩溃.
 		if (!node) {
 			console.error('[SZMainDialog.addHeadClickEvent] msgbg 节点不存在, 跳过绑定点击事件');
 			return;
@@ -1126,6 +1135,15 @@ cc.Class({
 			else if(msg.type === RoomProto.USER_CHAT_PUSH) {
 				this.onChat(msg.data.fromChairID, msg.data.toChairID, msg.data.msg);
 			}
+			else if(msg.type === (RoomProto.USER_CHAT_REJECT_PUSH != null ? RoomProto.USER_CHAT_REJECT_PUSH : 421)) {
+				// ========== 新增: 处理 UserChatRejectPush(421) ==========
+				//   服务端对聊天做了限流, 判定本次发送被拒绝时只会推给发起人自己(不会广播给房间里其他人)。
+				//   之前客户端完全没监听这个协议号, 消息被静默丢弃: 玩家点了发送, 服务端没转发,
+				//   界面上却什么反馈都没有, 玩家会以为发出去了。这里补上处理, 给发起人一个明确提示,
+				//   并打日志方便和客户端本地的 chatCool 冷却做交叉验证(排查两边冷却时间是否一致)。
+				console.log('[SZMainDialog] USER_CHAT_REJECT_PUSH(421) 收到, 服务端拒绝了本次聊天发送. data=' + this._safeStringify(msg.data, 2));
+				Global.DialogManager.addTipDialog(`聊天太频繁，请${Global.Constant.chatCool}秒后再发！`);
+			}
 		}
 		else if(router === 'GameMessagePush') {
 			if(msg.type === SZProto.GAME_BUREAU_PUSH) {
@@ -1186,6 +1204,14 @@ cc.Class({
 				// 真正渲染玩家头顶 5s 气泡/表情的是 SZHead.gameChat() (每个 SZHead 节点自己监听 GameMessagePush)
 				// 这里只做主控诊断日志, 便于排查 "我这端有没有收到 Push / Push data 对不对"
 				console.log('[SZMainDialog] GAME_CHAT_PUSH(410) 收到. data=' + this._safeStringify(msg.data, 4));
+			}
+			else if(msg.type === SZProto.GAME_CHAT_REJECT_PUSH) {
+				// ========== 新增(占位, 未与后端确认): GAME_CHAT_REJECT_PUSH(421) ==========
+				//   SZProto.js 里这个协议号是按 RoomProto.USER_CHAT_REJECT_PUSH 的思路补的猜测值,
+				//   还没跟后端对齐过, 上线前务必确认协议号和 data 字段。这里先接住并给发起人提示,
+				//   避免真上线后又出现"服务端拒了但客户端毫无反应"的情况。
+				console.log('[SZMainDialog] GAME_CHAT_REJECT_PUSH(421) 收到, 游戏内聊天被服务端限流拒绝. data=' + this._safeStringify(msg.data, 2));
+				Global.DialogManager.addTipDialog(`聊天太频繁，请${Global.Constant.chatCool}秒后再发！`);
 			}
 			else if(msg.type === SZProto.GAME_COMPARE_INVITE_PUSH) {
 				// 比牌邀请弹出来后: 所有玩家暂停下注阶段其他操作, 尤其被比方只应该处理"接受/弃牌", 不允许再主动点"看牌/加注/比牌"
