@@ -3,6 +3,7 @@
 let exp = module.exports = {};
 
 let logArr = [];
+const MAX_LOG_LENGTH = 500;
 
 let consoleEx = {};
 consoleEx.log = console.log;
@@ -22,19 +23,19 @@ exp.replaceConsole = function () {
 
 exp.log = function (tag, msg) {
     if (Global.Constant.logPrintLevel !== "LOG") return;
-    consoleEx.log(tag, msg || "");
+    consoleEx.log.apply(consoleEx, arguments);
     exp.addLog(tag, msg, null, "LOG");
 };
 
 exp.warn = function (tag, msg) {
     if (Global.Constant.logPrintLevel !== "WARNING" && Global.Constant.logPrintLevel !== "LOG") return;
-    consoleEx.warn(tag, msg || "");
+    consoleEx.warn.apply(consoleEx, arguments);
     exp.addLog(tag, msg, null, "WARNING");
 };
 
 
 exp.error = function (tag, msg) {
-    consoleEx.error(tag, msg || "");
+    consoleEx.error.apply(consoleEx, arguments);
     exp.addLog(tag, msg, null, "ERROR");
 };
 
@@ -60,7 +61,8 @@ function startLogReport() {
 let stopLogReportID = null;
 function stopLogReport() {
     Global.Constant.isLogReportEnable = false;
-    stopLogReportID.setTimeout(function () {
+    if (!!stopLogReportID) clearTimeout(stopLogReportID);
+    stopLogReportID = setTimeout(function () {
         startLogReport();
     }, 60 * 1000);
 }
@@ -70,11 +72,19 @@ exp.addLog = function (tag, msg, stack, level) {
         msg = tag;
         tag = "";
     }
+    // 日志内容过大时(如整个响应对象)stringify 很耗时, 这里统一截断
+    let msgStr;
+    try {
+        msgStr = (typeof msg === "string") ? msg : JSON.stringify(msg || "");
+    } catch (e) {
+        msgStr = String(msg);
+    }
+    if (msgStr && msgStr.length > MAX_LOG_LENGTH) msgStr = msgStr.slice(0, MAX_LOG_LENGTH) + "...";
     logArr.push({
-        uid: Global.UserModel.uid || "",
-        version: Global.Constant.version,
+        uid: (Global.UserModel && Global.UserModel.uid) || "",
+        version: (Global.Constant && Global.Constant.version) || "",
         tag: (tag || "").toString(),
-        msg: JSON.stringify(msg || ""),
+        msg: msgStr || "",
         stack: (stack || "").toString(),
         level: level
     });

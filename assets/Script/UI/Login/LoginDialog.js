@@ -12,53 +12,12 @@ cc.Class({
     },
 
     onLoad: function () {
-        console.log('[LOGIN] LoginDialog.onLoad 开始');
+        // 保证节点可见(排查显示问题时加入, 保留)
         var node = this.node;
         var parent = node.parent;
-        console.log('[LOGIN] node.active=' + node.active + ' parentActive=' + (parent ? parent.active : 'no-parent'));
-        console.log('[LOGIN] node pos=(' + node.x + ',' + node.y + ') size=(' + node.width + 'x' + node.height + ')');
-        if (parent) {
-            console.log('[LOGIN] parent pos=(' + parent.x + ',' + parent.y + ') size=(' + parent.width + 'x' + parent.height + ')');
-        }
-        // 检查可见性
-        var vs = cc.director && cc.director.getVisibleSize ? cc.director.getVisibleSize() : null;
-        console.log('[LOGIN] visibleSize=' + (vs ? vs.width + 'x' + vs.height : 'null'));
-        
-        // 强制设置节点可见
-        if (!node.active) {
-            console.log('[LOGIN] node.active=false, forcing to true');
-            node.active = true;
-        }
-        if (parent && !parent.active) {
-            console.log('[LOGIN] parent.active=false, forcing to true');
-            parent.active = true;
-        }
-        
-        // 检查子节点
-        console.log('[LOGIN] node children count=' + (node.children ? node.children.length : 0));
-        if (node.children) {
-            for (var i = 0; i < Math.min(node.children.length, 10); i++) {
-                var c = node.children[i];
-                console.log('[LOGIN]   child[' + i + '] name=' + c.name + ' active=' + c.active + ' size=(' + c.width + 'x' + c.height + ')');
-            }
-        }
-        
-        // 检查所有子树中是否有可见节点
-        var visibleCount = 0;
-        var totalCount = 0;
-        function checkSubtree(n) {
-            if (!n) return;
-            totalCount++;
-            if (n.activeInHierarchy) visibleCount++;
-            if (n.children) {
-                for (var j = 0; j < n.children.length; j++) {
-                    checkSubtree(n.children[j]);
-                }
-            }
-        }
-        checkSubtree(node);
-        console.log('[LOGIN] subtree: ' + visibleCount + '/' + totalCount + ' nodes visible in hierarchy');
-        
+        if (!node.active) node.active = true;
+        if (parent && !parent.active) parent.active = true;
+
         this.versionLabel.string = Global.Constant.version;
         this.switchNode.active = Global.Constant.debug;
         this.lowFrameToggle.node.active = Global.Constant.debug;
@@ -77,7 +36,8 @@ cc.Class({
         Global.AudioManager.stopBgMusic();
 
         Global.MessageCallback.addListener('PlatformLogin', this);
-        console.log('[LOGIN] LoginDialog.onLoad 完成');
+        console.log('[BOOT] ★ 从打开页面到登录界面出现: ' +
+            ((typeof performance !== 'undefined' && performance.now) ? Math.round(performance.now()) : '?') + 'ms');
     },
 
     onDestroy: function () {

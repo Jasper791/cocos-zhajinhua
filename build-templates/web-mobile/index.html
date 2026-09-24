@@ -51,6 +51,13 @@
 <script src="src/settings.js" charset="utf-8"></script>
 <%=webDebugger%>
 <script src="main.js" charset="utf-8"></script>
+<script src="vconsole.min.js"></script>
+<script>
+    // 只有地址带 ?vconsole=1 时才显示，正式用户看不到
+    if (location.search.indexOf('vconsole=1') >= 0) {
+        new VConsole();
+    }
+</script>
 
 <script type="text/javascript">
 (function () {

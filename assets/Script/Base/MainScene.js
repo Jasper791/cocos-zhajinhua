@@ -11,6 +11,11 @@ cc.Class({
         if (cc.sys.isBrowser) cc.game.setFrameRate(30);
         // 初始化全局变量
         this.initGlobal();
+        // 启动耗时: 页面打开(引擎/脚本下载)到 MainScene.onLoad 的时间
+        console.log('[BOOT] MainScene.onLoad 开始, 页面已过 ' +
+            ((typeof performance !== 'undefined' && performance.now) ? Math.round(performance.now()) : '?') + 'ms');
+        // 提高资源下载并发, 减少大量小资源的排队时间
+        this.tuneDownloader();
         // 屏幕预初始化（全屏拦截、viewport、body样式等），需在引擎就绪后调用
         Global.ScreenAdapter.preInit();
         // 适配处理：使用新的 ScreenAdapter（含 浏览器适配 / WebView 横屏适配 / 尺寸监测 / resize 回调）
@@ -25,8 +30,10 @@ cc.Class({
         // 初始化网络
         Global.NetworkLogic.init();
 
-        cc.game.on(cc.game.EVENT_HIDE, this.onEventHide.bind(this));
-        cc.game.on(cc.game.EVENT_SHOW, this.onEventShow.bind(this));
+        this._onEventHide = this.onEventHide.bind(this);
+        this._onEventShow = this.onEventShow.bind(this);
+        cc.game.on(cc.game.EVENT_HIDE, this._onEventHide);
+        cc.game.on(cc.game.EVENT_SHOW, this._onEventShow);
 
         let serverIndex = cc.sys.localStorage.getItem("SERVER_INDEX");
         if (!serverIndex){
@@ -46,10 +53,25 @@ cc.Class({
     },
 
     onDestroy: function () {
-        cc.game.off(cc.game.EVENT_HIDE, this.onEventHide.bind(this));
-        cc.game.off(cc.game.EVENT_SHOW, this.onEventShow.bind(this));
+        cc.game.off(cc.game.EVENT_HIDE, this._onEventHide);
+        cc.game.off(cc.game.EVENT_SHOW, this._onEventShow);
 
         Global.NetworkLogic.deInit();
+    },
+
+    /**
+     * 提高资源下载并发。默认值偏保守, 启动时要下载上千个小资源会大量排队。
+     * 数值可在真机上按网络情况调整(过大在低端机上可能卡顿)。
+     */
+    tuneDownloader: function () {
+        try {
+            let downloader = cc.assetManager && cc.assetManager.downloader;
+            if (!downloader) return;
+            downloader.maxConcurrency = 12;
+            downloader.maxRequestsPerFrame = 8;
+        } catch (e) {
+            console.warn('[MainScene.tuneDownloader] skipped: ' + (e && e.message));
+        }
     },
 
     initGlobal: function(){

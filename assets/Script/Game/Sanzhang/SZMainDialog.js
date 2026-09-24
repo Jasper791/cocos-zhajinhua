@@ -1664,7 +1664,7 @@ cc.Class({
 			return;
 		}
 		if (canLeave) {
-			Global.DialogManager.addPopDialog('确认退出游戏?', function() {
+			Global.DialogManager.addPopDialog('确认解散房间?', function() {
 				console.log('[SZMainDialog.' + logTag + '] 用户确认退出 → 发 UserLeaveRoomNotify + loading, 等待 USER_LEAVE_ROOM_PUSH 后自然进入 enterHall');
 				Global.NetworkManager.notify(RoomMessageRouter, RoomProto.userLeaveRoomNotify());
 				Global.DialogManager.addLoadingCircle();

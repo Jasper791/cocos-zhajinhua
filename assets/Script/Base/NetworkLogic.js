@@ -31,7 +31,15 @@ NetworkLogic.deInit = function () {
     messageCallback.removeListener('PopDialogContentPush', this);
 };
 
-NetworkLogic.connectToServer = function (host, port, cb){
+// 连接服务器的超时时间(毫秒), 可在 Constant 中配置 connectTimeout 覆盖
+const DEFAULT_CONNECT_TIMEOUT = 10000;
+
+/**
+ * 连接服务器
+ * @param cb      连接成功回调
+ * @param cbFail  (可选) 连接超时回调; 不传时超时后仅断开连接, 不再无限等待
+ */
+NetworkLogic.connectToServer = function (host, port, cb, cbFail){
     // 如果 Constant.js 中配置了 useConstantWS=true，则覆盖服务端返回的 host/port
     let ssl = false;
     if (Global.Constant && Global.Constant.useConstantWS && Global.Constant.wsServerAddress) {
@@ -47,12 +55,35 @@ NetworkLogic.connectToServer = function (host, port, cb){
             console.log('[NetworkLogic] useConstantWS=true, 覆盖WS地址为: ' + match[1] + '://' + host + ':' + port + ' ssl=' + ssl);
         }
     }
-    console.log(host, port);
+    console.log('[NetworkLogic] connect ' + host + ':' + port + ' ssl=' + ssl);
+
+    let done = false;
+    let connectStart = Date.now();
+    let timeout = (Global.Constant && Global.Constant.connectTimeout) || DEFAULT_CONNECT_TIMEOUT;
+    let timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        console.warn('[NetworkLogic] 连接服务器超时(' + timeout + 'ms): ' + host + ':' + port);
+        // 手动断开, 避免触发断线重连/重启游戏
+        NetworkLogic.disconnect(false);
+        // 若底层没有产生 close 事件, 标志位不会被复位, 这里延迟复位一次
+        setTimeout(function () {
+            NetworkLogic.isManualCloseServerConnection = false;
+        }, 3000);
+        utils.invokeCallback(cbFail, code.FAIL);
+    }, timeout);
+
     Global.NetworkManager.init({
         host: host,
         port: port,
         ssl: ssl
-    }, cb);
+    }, function () {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        console.log('[NetworkLogic] 连接成功, 耗时 ' + (Date.now() - connectStart) + 'ms');
+        utils.invokeCallback(cb);
+    });
 };
 
 NetworkLogic.disconnect = function (autoReconnect){

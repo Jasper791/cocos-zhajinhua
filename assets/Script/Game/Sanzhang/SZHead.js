@@ -6,7 +6,7 @@ var HallApi           = require('../../API/HallAPI');
 var RoomAPI           = require('../../API/RoomAPI');
 var RoomMessageRouter = 'game.gameHandler.roomMessageNotify';
 var GameMessageRouter = 'game.gameHandler.gameMessageNotify';
-var LabelEllipsis     = require('./LabelEllipsis');   // 按宽度截断文字并加省略号
+// var LabelEllipsis     = require('./LabelEllipsis');   // 按宽度截断文字并加省略号
 var NAME_MAX_WIDTH    = 120;                           // 昵称最大宽度, 超出显示省略号
 
 cc.Class({

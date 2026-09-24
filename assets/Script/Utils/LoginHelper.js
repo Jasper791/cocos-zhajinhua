@@ -1,5 +1,18 @@
 let exp = module.exports = {};
 
+/**
+ * 账号服务器登录/注册成功后: 连接游戏服务器 -> 进入大厅。
+ * 连接超时或进入大厅失败时会调用 cbFail, 不会让加载圈一直转。
+ */
+function connectAndEnterHall(resData, userInfo, cbSuccess, cbFail) {
+    Global.NetworkLogic.connectToServer(resData.msg.serverInfo.host, resData.msg.serverInfo.port, function () {
+        exp.loginHall(resData.msg.token, userInfo, cbSuccess, cbFail);
+    }, function (err) {
+        Global.DialogManager.removeLoadingCircle();
+        Global.Utils.invokeCallback(cbFail, err);
+    });
+}
+
 exp.quickLogin = function (userInfo, autoRegister, cb) {
     let accountDataArr = cc.sys.localStorage.getItem('accountDataArr');
     let accountData = null;
@@ -47,9 +60,7 @@ exp.login = function (data, userInfo, cbSuccess, cbFail) {
     Global.API.account.login(data.account, data.password, data.loginPlatform,
         function (data) {
             // 登录成功
-            Global.NetworkLogic.connectToServer(data.msg.serverInfo.host, data.msg.serverInfo.port, function () {
-                exp.loginHall(data.msg.token, userInfo, cbSuccess);
-            })
+            connectAndEnterHall(data, userInfo, cbSuccess, cbFail);
         },
         cbFail
     );
@@ -58,11 +69,8 @@ exp.login = function (data, userInfo, cbSuccess, cbFail) {
 exp.register = function (data, userInfo, cbSuccess, cbFail) {
     Global.API.account.register(data.account, data.password, data.loginPlatform, data.smsCode,
         function (data) {
-            console.log("=================",data)
             // 登录成功
-            Global.NetworkLogic.connectToServer(data.msg.serverInfo.host, data.msg.serverInfo.port, function () {
-                exp.loginHall(data.msg.token, userInfo, cbSuccess);
-            })
+            connectAndEnterHall(data, userInfo, cbSuccess, cbFail);
         },
         cbFail
     );
@@ -72,19 +80,18 @@ exp.reconnection = function (token, cbSuccess, cbFail) {
     Global.API.account.reconnectionRequest(token,
         function (data) {
             // 登录成功
-            Global.NetworkLogic.connectToServer(data.msg.serverInfo.host, data.msg.serverInfo.port, function () {
-                exp.loginHall(data.msg.token, null, cbSuccess);
-            })
+            connectAndEnterHall(data, null, cbSuccess, cbFail);
         },
         cbFail
     );
 };
 
-exp.loginHall = function (token, userInfo, cbSuccess) {
-    console.log("loginHall call...")
+exp.loginHall = function (token, userInfo, cbSuccess, cbFail) {
+    console.log("loginHall call...");
+    let hallStart = Date.now();
     userInfo = userInfo || {};
     Global.API.hall.entry(token, userInfo, function (data) {
-        console.log(data)
+        console.log("loginHall 成功, 耗时 " + (Date.now() - hallStart) + "ms");
         // 存储token
         cc.sys.localStorage.setItem("token", token);
         //游戏数据初始化
@@ -100,7 +107,13 @@ exp.loginHall = function (token, userInfo, cbSuccess) {
     }, function () {
         // 进入大厅失败，断开服务器
         Global.NetworkLogic.disconnect(false);
-        Global.DialogManager.addTipDialog("进入大厅失败");
+        Global.DialogManager.removeLoadingCircle();
+        if (!!cbFail) {
+            // 由调用方统一提示, 避免重复弹窗
+            Global.Utils.invokeCallback(cbFail, Global.Code.FAIL);
+        } else {
+            Global.DialogManager.addTipDialog("进入大厅失败");
+        }
     })
 };
 
@@ -170,9 +183,7 @@ exp.addAccountDataAtFirst = function (account, password, nickname, loginPlatform
 exp.walletLogin = function (address, signature, nonce, cbSuccess, cbFail) {
     Global.API.account.walletLogin(address, signature, nonce, Global.Constant.version,
         function (data) {
-            Global.NetworkLogic.connectToServer(data.msg.serverInfo.host, data.msg.serverInfo.port, function () {
-                exp.loginHall(data.msg.token, null, cbSuccess);
-            });
+            connectAndEnterHall(data, null, cbSuccess, cbFail);
         },
         cbFail
     );

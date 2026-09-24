@@ -53,6 +53,7 @@ let constant = function () {
     this.ROOM_NOT_EXIST = 308;                      // 房间不存在
     this.CAN_NOT_ENTER_NOT_LOCATION = 309;          // 无法进入房间，获取定位信息失败
     this.CAN_NOT_ENTER_TOO_NEAR = 310;              // 无法进入房间，与房间中的其他玩家太近
+    this.INSUFFICIENT_ROOM_BALANCE = 1005
 
     // 钱包签名登录相关
     this.WALLET_CHALLENGE_EXPIRED = 40101;          // 钱包签名挑战过期或不存在
@@ -115,6 +116,7 @@ let constant = function () {
 
     this[this.BYSTANDERS_DISABLED_JOIN] = '不允许旁观或中途进入，请稍后再试'
     this[this.ROOM_END] = '房间已结束'
+    this[this.INSUFFICIENT_ROOM_BALANCE] = '房卡余额不足'
 
     this[500] = '请求超时';
 
