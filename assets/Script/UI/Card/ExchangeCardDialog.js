@@ -83,7 +83,7 @@ cc.Class({
 		cardNumTipText: cc.Label,
 		chainNameText: cc.Label,
 		chainIdText: cc.Label,
-	
+
 		// 兑换(购买)按钮
 		buyCardBtn: cc.Button,
 
@@ -226,28 +226,28 @@ cc.Class({
 		// 清空旧的 toggle
 		var children = this.tokenType.children.slice();
 		for (var i = 0; i < children.length; ++i) { children[i].destroy(); }
+	
+		console.log('this.tokenConfigs----->', this.tokenConfigs)
 
 		var self = this;
-		console.log('this.tokenConfigs----->', this.tokenConfigs)
 
 		this.tokenConfigs.forEach(function (config, index) {
 			var toggleNode = cc.instantiate(self.tokenTogglePrefab);
 			toggleNode.name = 'TokenToggle_' + index;
-			toggleNode.parent = self.tokenType;
-
-			var labelNode = toggleNode.getChildByName('Label');
-			if (labelNode) {
-				var label = labelNode.getComponent(cc.Label);
-				if (label) { label.string = config.tokenSymbol; }
-			}
+			toggleNode.parent = self.tokenType;   // 设置 parent 后 onLoad 已执行
 
 			var customToggle = toggleNode.getComponent('CustomToggole');
 			if (customToggle) {
+				// ✅ 用 SetString 改文字, 宽度才会自适应
+				customToggle.SetString(config.tokenSymbol);
 				customToggle.SetState(index === 0);
+
 				customToggle.onStateChanged = function (isOn) {
-					if (!isOn) { return; }
-					// CustomToggole 没有内置互斥分组，这里手动实现单选:
-					// 选中当前项时，把 tokenType 容器下其它 toggle 都置为未选中
+					if (!isOn) {
+						// ✅ 单选: 不允许把已选中的项取消掉
+						customToggle.SetState(true);
+						return;
+					}
 					self.tokenType.children.forEach(function (child) {
 						if (child === toggleNode) { return; }
 						var other = child.getComponent('CustomToggole');
@@ -256,9 +256,11 @@ cc.Class({
 					self._onTokenTypeChanged(config);
 				};
 			}
-
-			console.log('[ExchangeCardDialog] 创建代币 Toggle:', config.symbol);
 		});
+
+		// ✅ 全部创建完后, 让父容器重新排版
+		var containerLayout = this.tokenType.getComponent(cc.Layout);
+		if (containerLayout) { containerLayout.updateLayout(); }
 	},
 
 	/* 代币类型选择改变 */
@@ -269,13 +271,13 @@ cc.Class({
 		const _min = this._formatNumber(config.minRoomCards);
 
 		if (this.symbolText) {
-			this.symbolText.string =`代币符号: ${config.tokenSymbol}` ;
+			this.symbolText.string = `代币符号: ${config.tokenSymbol}`;
 		}
 		// 比例
 		if (this.rateText) {
 			this.rateText.string = `${config.roomcardPerToken}`;
 		}
-		
+
 		if (this.chainNameText) {
 			this.chainNameText.string = `链网络：${config.chainName}`;
 		}
@@ -284,9 +286,9 @@ cc.Class({
 			this.chainIdText.string = `链ID：${config.chainId}`;
 		}
 
-		 if(this.cardNumTipText) {
+		if (this.cardNumTipText) {
 			this.cardNumTipText.string = `最小兑换数量为${_min}，最大兑换数量为${_max}`;
-		 }
+		}
 		// 最小兑换数量为10，最大兑换数量为1000
 
 		if (this.cardValue && this.cardValue.string) {
