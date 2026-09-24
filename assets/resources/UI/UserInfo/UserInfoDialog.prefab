@@ -2019,7 +2019,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 46.67,
+      "width": 80.01,
       "height": 50.4
     },
     "_anchorPoint": {
@@ -2031,7 +2031,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        0.6,
+        -2.508,
         0,
         0,
         0,
@@ -2071,8 +2071,8 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_string": "ID :",
-    "_N$string": "ID :",
+    "_string": "ID     :",
+    "_N$string": "ID     :",
     "_fontSize": 30,
     "_lineHeight": 40,
     "_enableWrapText": true,
@@ -2919,7 +2919,7 @@
       "__id__": 71
     },
     "_children": [],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 76
@@ -3057,7 +3057,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        116,
+        78.445,
         0,
         0,
         0,
@@ -4464,7 +4464,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        77,
+        84.77,
         0,
         0,
         0,
