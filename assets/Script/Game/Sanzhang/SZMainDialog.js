@@ -1470,7 +1470,7 @@ cc.Class({
 		}
 		else if(router == 'SettingRequestExitGame') {
 			// 通用设置弹窗(SettingDialog)里点"退出"确认后发来的请求 → 走和游戏内"退出游戏"按钮一样的真实退房逻辑
-			this._leaveOrDismissRoom('SettingRequestExitGame');
+			this._leaveOrDismissRoom('SettingRequestExitGame', !!(msg && msg.skipConfirm));
 		}
 	},
 
@@ -1635,7 +1635,7 @@ cc.Class({
 	//   2) messageCallbackHandler 收到 'SettingRequestExitGame' —— 通用 SettingDialog 弹窗里的"退出"按钮
 	//   (之前 SettingDialog 那边点确定只调用 cc.game.end(), 只是停引擎循环, 并不会真正离开房间回大厅,
 	//    所以表现为"点确定/弹窗关了, 但游戏没退出")
-	_leaveOrDismissRoom: function (logTag) {
+	_leaveOrDismissRoom: function (logTag, skipConfirm) {
 		if (!SZModel.getGameInited()) {
 			console.log('[SZMainDialog.' + logTag + '] 忽略: SZModel.gameInited=false');
 			return;
@@ -1649,6 +1649,20 @@ cc.Class({
 			+ ' chairID=' + (user ? user.chairID : null)
 			+ ' isDismissFlag=' + (user ? ((user.userStatus&RoomProto.userStatusEnum.DISMISS) != 0) : null)
 			+ ' decision=' + (canLeave ? 'POP退出游戏确认 / 发 leaveNotify' : 'POP解散申请确认 / 发 askForDismiss'));
+		// skipConfirm=true: 调用方(SettingDialog)已经弹过确认框, 这里不能再弹第二个。
+		//   原因: 确认回调里紧接着再 addPopDialog, 新弹窗会被上一个弹窗自身的关闭流程一并销毁,
+		//   表现就是"点确认只是关了弹窗, 什么都没发生"。所以直接执行动作。
+		if (skipConfirm) {
+			if (canLeave) {
+				console.log('[SZMainDialog.' + logTag + '] skipConfirm → 直接发 UserLeaveRoomNotify');
+				Global.NetworkManager.notify(RoomMessageRouter, RoomProto.userLeaveRoomNotify());
+			} else {
+				console.log('[SZMainDialog.' + logTag + '] skipConfirm → 直接发 askForDismiss(true)');
+				Global.NetworkManager.notify(RoomMessageRouter, RoomProto.getAskForDismissNotifyData(true));
+			}
+			Global.DialogManager.addLoadingCircle();
+			return;
+		}
 		if (canLeave) {
 			Global.DialogManager.addPopDialog('确认退出游戏?', function() {
 				console.log('[SZMainDialog.' + logTag + '] 用户确认退出 → 发 UserLeaveRoomNotify + loading, 等待 USER_LEAVE_ROOM_PUSH 后自然进入 enterHall');
