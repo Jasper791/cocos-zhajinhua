@@ -180,20 +180,20 @@ utils.userId2Number = function (userId) {
     return Number(hash >>> 0);
 };
 
-utils.createJoinRoomID = function (serverID, roomID){
+utils.createJoinRoomID = function (serverID, roomID) {
     let id = parseInt(serverID.split('-')[1]);
-    if (!!id){
+    if (!!id) {
         return id * 1000 + roomID;
     }
 
     return 0;
 };
 
-utils.parseJoinRoomID = function (joinRoomID){
+utils.parseJoinRoomID = function (joinRoomID) {
     joinRoomID = parseInt(joinRoomID);
-    if (!!joinRoomID){
+    if (!!joinRoomID) {
         return {
-            gameServerID: 'game-' + Math.floor(joinRoomID/1000),
+            gameServerID: 'game-' + Math.floor(joinRoomID / 1000),
             roomID: joinRoomID % 1000
         };
     }
@@ -201,8 +201,8 @@ utils.parseJoinRoomID = function (joinRoomID){
 };
 
 let DAY_MS = 24 * 60 * 60 * 1000;
-utils.getIntervalDay = function (time1, time2){
-    return Math.abs((Math.floor(time1/DAY_MS) - Math.floor(time2/DAY_MS)));
+utils.getIntervalDay = function (time1, time2) {
+    return Math.abs((Math.floor(time1 / DAY_MS) - Math.floor(time2 / DAY_MS)));
 };
 
 //使数字保留num个小数位，默认保留2位，转换之后是数字
@@ -212,7 +212,7 @@ utils.numToFixed = function (number, count) {
 };
 
 //时间戳转换成日期
-Date.prototype.format = function(format) {
+Date.prototype.format = function (format) {
     let date = {
         "M+": this.getMonth() + 1,
         "d+": this.getDate(),
@@ -234,12 +234,12 @@ Date.prototype.format = function(format) {
     return format;
 };
 
-String.prototype.format = function(args) {
+String.prototype.format = function (args) {
     let result = this;
     if (arguments.length > 0) {
         if (arguments.length === 1 && typeof (args) === "object") {
             for (let key in args) {
-                if(args[key]!==undefined){
+                if (args[key] !== undefined) {
                     let reg = new RegExp("({" + key + "})", "g");
                     result = result.replace(reg, args[key]);
                 }
@@ -273,15 +273,15 @@ utils.randomString = function (len) {
 utils.getUnitVector = function (startPoint, endPoint) {
     let point = cc.v2(0, 0);
     let distance;
-    distance = Math.pow((startPoint.x - endPoint.x), 2) + Math.pow((startPoint.y - endPoint.y),2);
+    distance = Math.pow((startPoint.x - endPoint.x), 2) + Math.pow((startPoint.y - endPoint.y), 2);
     distance = Math.sqrt(distance);
-    if(distance === 0) return point;
-    point.x = (endPoint.x - startPoint.x)/distance;
-    point.y = (endPoint.y - startPoint.y)/distance;
+    if (distance === 0) return point;
+    point.x = (endPoint.x - startPoint.x) / distance;
+    point.y = (endPoint.y - startPoint.y) / distance;
     return point;
 };
 
-utils.stringFormat = function() {
+utils.stringFormat = function () {
     if (arguments.length === 0)
         return null;
     let str = arguments[0];
@@ -293,28 +293,28 @@ utils.stringFormat = function() {
 };
 
 // 截取英文字符的长度
-utils.getStringByRealLength = function(str, length) {
+utils.getStringByRealLength = function (str, length) {
     let realLength = 0;
-    for(let i = 0; i < str.length; ++i) {
+    for (let i = 0; i < str.length; ++i) {
         let count = str.charCodeAt(i);
-        if(count >= 0 && count <= 128) {
-            ++ realLength;
+        if (count >= 0 && count <= 128) {
+            ++realLength;
         } else {
             realLength += 2;
         }
-        if(realLength >= length) {
+        if (realLength >= length) {
             break;
         }
     }
-    return str.substring(0, i+1);
+    return str.substring(0, i + 1);
 };
 
-utils.getStringRealLength = function(str) {
+utils.getStringRealLength = function (str) {
     let realLength = 0;
-    for(let i = 0; i < str.length; ++i) {
+    for (let i = 0; i < str.length; ++i) {
         let count = str.charCodeAt(i);
-        if(count >= 0 && count <= 128) {
-            ++ realLength;
+        if (count >= 0 && count <= 128) {
+            ++realLength;
         } else {
             realLength += 2;
         }
@@ -328,21 +328,21 @@ utils.formatNumberToString = function (num, maxDecimalLength) {
 
 utils.keepNumberPoint = function (num, maxDecimalLength) {
     let base = 1;
-    for (let i = 0; i < maxDecimalLength; ++i){
+    for (let i = 0; i < maxDecimalLength; ++i) {
         base *= 10;
     }
-    return Math.floor(num * base)/base;
+    return Math.floor(num * base) / base;
 };
 
 // 根据经纬度获取，两点之间的距离
 utils.getDistanceByLocation = function (location1, location2) {
-    let radLat1 = location1.x*Math.PI / 180.0;
-    let radLat2 = location2.x*Math.PI / 180.0;
+    let radLat1 = location1.x * Math.PI / 180.0;
+    let radLat2 = location2.x * Math.PI / 180.0;
     let a = radLat1 - radLat2;
-    let  b = location1.y*Math.PI / 180.0 - location1.y*Math.PI / 180.0;
-    let s = 2 * Math.asin(Math.sqrt(Math.pow(Math.sin(a/2),2) +
-        Math.cos(radLat1)*Math.cos(radLat2)*Math.pow(Math.sin(b/2),2)));
-    s = s *6378.137 ;// EARTH_RADIUS;
+    let b = location1.y * Math.PI / 180.0 - location1.y * Math.PI / 180.0;
+    let s = 2 * Math.asin(Math.sqrt(Math.pow(Math.sin(a / 2), 2) +
+        Math.cos(radLat1) * Math.cos(radLat2) * Math.pow(Math.sin(b / 2), 2)));
+    s = s * 6378.137;// EARTH_RADIUS;
     s = Math.round(s * 10000) / 10000;
     return s;
 };
@@ -423,8 +423,32 @@ utils.csvToArray = function (strData, strDelimiter) {
     }
     return datas;
 };
- 
- 
+
+
+utils.setEllipisisText = function (label, str, maxWidth, ellipsis) {
+    if (!label || !label.node) { return; }
+    ellipsis = ellipsis || '...';
+    str = (str === null || str === undefined) ? '' : String(str);
+
+    // 用 NONE 模式量真实宽度 (CLAMP/SHRINK 模式下 node.width 不是文字宽度)
+    label.overflow = cc.Label.Overflow.NONE;
+    label.string = str;
+    label._forceUpdateRenderData(true);
+    if (label.node.width <= maxWidth) { return; }
+
+    // 二分查找"加上省略号后仍不超宽"的最大字符数
+    // Array.from 按字符切分, 避免把 emoji 等代理对从中间截断
+    let chars = Array.from(str);
+    let lo = 0, hi = chars.length;
+    while (lo < hi) {
+        let mid = Math.ceil((lo + hi) / 2);
+        label.string = chars.slice(0, mid).join('') + ellipsis;
+        label._forceUpdateRenderData(true);
+        if (label.node.width <= maxWidth) { lo = mid; } else { hi = mid - 1; }
+    }
+    label.string = chars.slice(0, lo).join('') + ellipsis;
+}
+
 // let a = distance([119.9969915847, 30.2754597274,], [119.9972383479, 30.2759230036])
 // let a = distance([30.2822920169, 125.0036899474], [30.2818472718, 120.0034646419])
 // let a = getDistance(30.27895275, 119.9921260576, 30.2832692396, 120.0249984587)
