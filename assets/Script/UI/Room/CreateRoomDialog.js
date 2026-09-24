@@ -60,13 +60,13 @@ cc.Class({
                 //this._hideAllRulePanels();
                 this._uncheckAllLeftToggles();
                 this._updateCreateButtonState(false);
-                if (this.diamondCount) this.diamondCount.string = '请先选择游戏';
+                // if (this.diamondCount) this.diamondCount.string = '请先选择游戏';
             }
         } else {
             //this._hideAllRulePanels();
             this._uncheckAllLeftToggles();
             this._updateCreateButtonState(false);
-            if (this.diamondCount) this.diamondCount.string = '请先选择游戏';
+            // if (this.diamondCount) this.diamondCount.string = '请先选择游戏';
         }
         this._isInitializing = false;
     },
@@ -238,18 +238,9 @@ cc.Class({
             let gameRule = this.szGameRule;
             let maxPlayerCount = gameRule.maxPlayerCount;
             let bureau = gameRule.bureau;
-            let diamondCount = 0;
-            if (bureau === 6){
-                diamondCount = maxPlayerCount;
-            } else if (bureau === 10){
-                diamondCount = maxPlayerCount * 2;
-            } else if (bureau === 15){
-                diamondCount = maxPlayerCount * 3;
-            } else if (bureau === 20){
-                diamondCount = maxPlayerCount * 4;
-            }
+            let diamondCount = bureau === 6 && maxPlayerCount === 6 ? 1 : 2;
             gameRule.payDiamond = diamondCount;
-            if (this.diamondCount) this.diamondCount.string = diamondCount;
+            if (this.diamondCount) this.diamondCount.string =`消耗房卡*${diamondCount}`;
         }
     },
 
