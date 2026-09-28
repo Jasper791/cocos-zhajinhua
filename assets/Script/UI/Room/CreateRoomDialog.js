@@ -1,4 +1,4 @@
-let SZProto     = require('../../Game/Sanzhang/SZProto');
+let SZProto = require('../../Game/Sanzhang/SZProto');
 let enumeration = require('../../Constant/enumeration');
 
 /*
@@ -18,7 +18,7 @@ const SZ_RULE_CONFIG = [
     {
         key: 'bureau', content: 'bureauToggleContent', defaultIndex: 0, affectsDiamond: true,
         options: [
-            { label: '6局',  values: { bureau: 6 } },
+            { label: '6局', values: { bureau: 6 } },
             { label: '10局', values: { bureau: 10 } },
             { label: '15局', values: { bureau: 15 } },
             { label: '20局', values: { bureau: 20 } },
@@ -27,8 +27,8 @@ const SZ_RULE_CONFIG = [
     {
         key: 'renshu', content: 'renshuToggleContent', defaultIndex: 0, affectsDiamond: true,
         options: [
-            { label: '2-6人',  values: { maxPlayerCount: 6 } },
-            { label: '2-8人',  values: { maxPlayerCount: 8 } },
+            { label: '2-6人', values: { maxPlayerCount: 6 } },
+            { label: '2-8人', values: { maxPlayerCount: 8 } },
             { label: '2-10人', values: { maxPlayerCount: 10 } },
         ],
     },
@@ -51,12 +51,37 @@ const SZ_RULE_CONFIG = [
     {
         key: 'wanfa', content: 'wanfaToggleContent', defaultIndex: 0,
         options: [
-            { label: '不闷',  values: { gameFrameType: SZProto.gameType.NONE } },
+            { label: '不闷', values: { gameFrameType: SZProto.gameType.NONE } },
             { label: '闷1轮', values: { gameFrameType: SZProto.gameType.MEN1 } },
             { label: '闷2轮', values: { gameFrameType: SZProto.gameType.MEN2 } },
             { label: '闷3轮', values: { gameFrameType: SZProto.gameType.MEN3 } },
         ],
     },
+];
+
+/*
+ * "高级" 多选项配置 —— 允许搓牌 / 允许托管 / 中途进人 / 允许观战 由这里配置并动态生成
+ * (每一项是一个 CustomCheckBox, 文字在 checkbox 自己的 Label 上)
+ * ------------------------------------------------------------
+ *   field      对应 szGameRule 里的布尔字段
+ *   label      显示文字
+ *   defaultOn  规则里没有这个字段时按开启处理 (可省略, 省略即关闭)
+ *
+ * 想增删选项只改这里. 下面几项默认不显示, 需要时取消注释即可:
+ *   { field: 'yuyin',     label: '语音' },
+ *   { field: 'isChat',    label: '聊天',     defaultOn: true },
+ *   { field: 'isReview',  label: '牌局回放', defaultOn: true },
+ *   { field: 'fangzuobi', label: '防作弊' },
+ */
+const SZ_ADVANCED_CONFIG = [
+    { field: 'cuopai', label: '允许搓牌' },
+    { field: 'canTrust', label: '允许托管' },
+    { field: 'canEnter', label: '中途进人' },
+    { field: 'canWatch', label: '允许观战' },
+    { field: 'yuyin', label: '语音' },
+    { field: 'isChat', label: '聊天', defaultOn: true },
+    { field: 'isReview', label: '牌局回放', defaultOn: true },
+    // { field: 'fangzuobi', label: '防作弊' },
 ];
 
 cc.Class({
@@ -80,9 +105,14 @@ cc.Class({
         // 五行单选项的容器节点: 标题 Label 留在 prefab 里, 这里只放动态生成的 toggle
         bureauToggleContent: cc.Node,   // 局数
         renshuToggleContent: cc.Node,   // 人数
-        difenToggleContent:  cc.Node,   // 底分
+        difenToggleContent: cc.Node,   // 底分
         lunshuToggleContent: cc.Node,   // 轮数
-        wanfaToggleContent:  cc.Node,   // 玩法
+        wanfaToggleContent: cc.Node,   // 玩法
+
+        // "高级" 多选项: checkbox 的 Prefab (根节点挂 CustomCheckBox, 根节点锚点建议 (0, 0.5))
+        checkBoxPrefab: cc.Prefab,
+        // "高级" 一排的容器节点: 只放动态生成的 checkbox (标题 "高级:" 请放在容器外面)
+        gaojiToggleContent: cc.Node,
 
         optionWidth: {
             default: 0,
@@ -90,9 +120,10 @@ cc.Class({
         },
     },
 
-    start () {
+    start() {
         this._isInitializing = true;
-        this._buildRuleToggles();   /* 动态生成 局数/人数/底分/轮数/玩法 的单选项 */
+        this._buildRuleToggles();      /* 动态生成 局数/人数/底分/轮数/玩法 的单选项 */
+        this._buildAdvancedCheckBoxes();   /* 动态生成 "高级" 多选项 */
         this.gameType = Global.Enum.gameType.SZ; /* 炸金花独立端: 默认选中三张(与prefab默认勾选的SZ Tab一致, 原为null会被"请先选择游戏分类"误拦) */
 
         this.isAddGameRule = !!this.dialogParameters && !!this.dialogParameters.isAddGameRule;
@@ -102,20 +133,20 @@ cc.Class({
             // bureau / maxPlayerCount / addScores / maxScore / roundType / gameFrameType
             // 这几项的默认值由 SZ_RULE_CONFIG 的 defaultIndex 决定 (见 _applyRuleDefaults)
             minPlayerCount: 2,
-            gameType:       Global.Enum.gameType.SZ,
-            fangzuobi:      false,
-            canTrust:       false,
-            canEnter:       false,
-            cuopai:         false,
-            canWatch:       false,
-            yuyin:          false,
-            isChat:         true,  /* 聊天对话开关 */
-            isReview:       true,  /* 牌局回放开关 */
-            baseScore:      1,
+            gameType: Global.Enum.gameType.SZ,
+            fangzuobi: false,
+            canTrust: false,
+            canEnter: false,
+            cuopai: false,
+            canWatch: false,
+            yuyin: false,
+            isChat: true,  /* 聊天对话开关 */
+            isReview: true,  /* 牌局回放开关 */
+            baseScore: 1,
         };
         this._applyRuleDefaults();
 
-        if (!!this.isAddGameRule){
+        if (!!this.isAddGameRule) {
             this.addGameRuleCallback = this.dialogParameters.cb;
 
             if (this.szFangFeiNode) this.szFangFeiNode.active = false;
@@ -125,7 +156,7 @@ cc.Class({
             if (this.createRoomTitleNode) this.createRoomTitleNode.active = false;
 
             let gameRule = this.dialogParameters.gameRule;
-            if (!!gameRule){
+            if (!!gameRule) {
                 this.setGameRule(gameRule);
             } else {
                 //this._hideAllRulePanels();
@@ -144,6 +175,7 @@ cc.Class({
         // (传入已有规则时, setGameRule 内部已经同步过)
         if (!(this.isAddGameRule && this.dialogParameters && this.dialogParameters.gameRule)) {
             this._syncRuleToggles();
+            this._syncAdvancedToggles();
             this.updateDiamondCount(Global.Enum.gameType.SZ);
         }
         this._isInitializing = false;
@@ -152,13 +184,13 @@ cc.Class({
     _hideAllRulePanels: function () {
         try {
             if (this.szRuleNode) this.szRuleNode.active = false;
-        } catch(e) { cc.warn('[CreateRoomDialog] _hideAllRulePanels err:', e); }
+        } catch (e) { cc.warn('[CreateRoomDialog] _hideAllRulePanels err:', e); }
     },
 
     _uncheckAllLeftToggles: function () {
         try {
             if (this.leftPszToggle) this.leftPszToggle.isChecked = false;
-        } catch(e) { cc.warn('[CreateRoomDialog] _uncheckAllLeftToggles err:', e); }
+        } catch (e) { cc.warn('[CreateRoomDialog] _uncheckAllLeftToggles err:', e); }
     },
 
     _updateCreateButtonState: function (enabled) {
@@ -194,7 +226,7 @@ cc.Class({
                 }
                 if (addBtnComp) addBtnComp.interactable = !!enabled;
             }
-        } catch(e) { cc.warn('[CreateRoomDialog] _updateCreateButtonState err:', e); }
+        } catch (e) { cc.warn('[CreateRoomDialog] _updateCreateButtonState err:', e); }
     },
 
     setGameRule: function (gameRule) {
@@ -209,7 +241,7 @@ cc.Class({
         }
 
         if (!wasInit) this._isInitializing = false;
-        try { this.updateDiamondCount(this.gameType); } catch(_) {}
+        try { this.updateDiamondCount(this.gameType); } catch (_) { }
         this._updateCreateButtonState(true);
     },
 
@@ -244,10 +276,10 @@ cc.Class({
                     Global.DialogManager.addTipDialog("请先选择正确的游戏分类");
                     return;
                 }
-                if (!!this.isAddGameRule){
+                if (!!this.isAddGameRule) {
                     this.addGameRuleCallback(this.gameType, gameRule);
                     Global.DialogManager.destroyDialog(this);
-                } else{
+                } else {
                     Global.DialogManager.addLoadingCircle();
                     gameRule.roomType = this.gameType;
                     if (!gameRule.payType) gameRule.payType = Global.Enum.roomPayType.AAZHIFU;
@@ -261,43 +293,19 @@ cc.Class({
      * 炸金花规则按钮
      */
     onSZRuleButtonClick: function (event, param) {
-        console.log('onSZRuleButtonClick', param);
-        // 局数 / 人数 / 底分 / 轮数 / 玩法 已改为动态生成, 见 _onRuleOptionChanged
-        if(param == 'jinren') {
-            this.szGameRule.canEnter = event.isChecked;
-        }
-        else if(param == 'guanzhan') {
-            this.szGameRule.canWatch = event.isChecked;
-        }
-        else if(param == 'cuopai') {
-            this.szGameRule.cuopai = event.isChecked;
-        }
-        else if(param == 'tuoguan') {
-            this.szGameRule.canTrust = event.isChecked;
-        }
-        else if(param == 'yuyin') {
-            this.szGameRule.yuyin = event.isChecked;
-        }
-        else if(param == 'chat') {
-            this.szGameRule.isChat = event.isChecked;
-        }
-        else if(param == 'huifang') {
-            this.szGameRule.isReview = event.isChecked;
-        }
-        else if(param == 'fangzuobi') {
-            this.szGameRule.fangzuobi = event.isChecked;
-        }
-        console.log('this.szGameRule', this.szGameRule);
+        // 局数 / 人数 / 底分 / 轮数 / 玩法 / 高级选项 都已改为动态生成,
+        // 见 _onRuleOptionChanged 和 _buildAdvancedCheckBoxes.
+        // 这个空方法暂时保留, 避免 prefab 里残留的事件绑定报错; 确认没有绑定后可以删除.
     },
 
     updateDiamondCount: function (gameType) {
-        if (gameType === Global.Enum.gameType.SZ){
+        if (gameType === Global.Enum.gameType.SZ) {
             let gameRule = this.szGameRule;
             let maxPlayerCount = gameRule.maxPlayerCount;
             let bureau = gameRule.bureau;
             let diamondCount = bureau === 6 && maxPlayerCount === 6 ? 1 : 2;
             gameRule.payDiamond = diamondCount;
-            if (this.diamondCount) this.diamondCount.string =`消耗房卡*${diamondCount}`;
+            if (this.diamondCount) this.diamondCount.string = `消耗房卡*${diamondCount}`;
         }
     },
 
@@ -433,6 +441,63 @@ cc.Class({
         }, this);
     },
 
+    /* ==================== "高级" 多选项: 动态生成 ==================== */
+
+    /* 按 SZ_ADVANCED_CONFIG 生成 checkbox (只生成一次) */
+    _buildAdvancedCheckBoxes: function () {
+        if (this._advToggles) { return; }
+        if (!this.checkBoxPrefab || !this.gaojiToggleContent) {
+            cc.warn('[CreateRoomDialog] checkBoxPrefab / gaojiToggleContent 未绑定, 无法生成高级选项');
+            return;
+        }
+        // 节点必须处于激活状态, CustomCheckBox.onLoad 才会执行 (SetString 依赖它找到 Label)
+        if (this.szRuleNode && !this.szRuleNode.active) { this.szRuleNode.active = true; }
+
+        this._advToggles = {};   // field -> CustomCheckBox 组件
+        let self = this;
+        let contentNode = this.gaojiToggleContent;
+
+        // 只清掉旧的 toggle 节点, 容器里其他节点 (比如标题) 不动
+        contentNode.children.slice().forEach(function (child) {
+            if (child.getComponent(cc.Toggle) || child.getComponent('CustomCheckBox')) {
+                child.removeFromParent(true);
+                child.destroy();
+            }
+        });
+
+
+        SZ_ADVANCED_CONFIG.forEach(function (cfg) {
+            let node = cc.instantiate(self.checkBoxPrefab);
+            node.name = 'chk_' + cfg.field;
+            node.parent = contentNode;   // 设置 parent 后 CustomCheckBox.onLoad 已执行
+
+            let ck = node.getComponent('CustomCheckBox');
+            if (!ck) {
+                cc.warn('[CreateRoomDialog] checkBoxPrefab 根节点上没有 CustomCheckBox 组件');
+                return;
+            }
+            ck.SetString(cfg.label);   // 用 SetString, 宽度才会自适应
+            ck.SetState(false);
+            ck.onStateChanged = function (isOn) {
+                self.szGameRule[cfg.field] = isOn;
+            };
+            self._advToggles[cfg.field] = ck;
+        });
+    },
+
+    /* 按当前 szGameRule 刷新每个 checkbox 的勾选态 */
+    _syncAdvancedToggles: function () {
+        if (!this._advToggles) { return; }
+        let rule = this.szGameRule;
+        SZ_ADVANCED_CONFIG.forEach(function (cfg) {
+            let ck = this._advToggles[cfg.field];
+            if (!ck) { return; }
+            let v = rule[cfg.field];
+            if (v === undefined || v === null) { v = !!cfg.defaultOn; }
+            ck.SetState(!!v);
+        }, this);
+    },
+
     setSZGameRule: function (gameRule) {
         this.szGameRule = gameRule;
         if (!this.szRuleNode) return;
@@ -440,22 +505,7 @@ cc.Class({
         /* 局数 / 人数 / 底分 / 轮数 / 玩法: 动态生成的单选项, 按规则回显 */
         this._syncRuleToggles();
 
-        /* 高级 */
-        let cuopaiNode = cc.find('gaoji/cuopai', this.szRuleNode);
-        if (cuopaiNode) cuopaiNode.getComponent(cc.Toggle).isChecked = this.szGameRule.cuopai;
-        let tuoguanNode = cc.find('gaoji/tuoguan', this.szRuleNode);
-        if (tuoguanNode) tuoguanNode.getComponent(cc.Toggle).isChecked = this.szGameRule.canTrust;
-        let jinrenNode = cc.find('gaoji/jinren', this.szRuleNode);
-        if (jinrenNode) jinrenNode.getComponent(cc.Toggle).isChecked = this.szGameRule.canEnter;
-        let guanzhanNode = cc.find('gaoji/guanzhan', this.szRuleNode);
-        if (guanzhanNode) guanzhanNode.getComponent(cc.Toggle).isChecked = this.szGameRule.canWatch;
-        let yuyinNode = cc.find('gaoji/yuyin', this.szRuleNode);
-        if (yuyinNode) yuyinNode.getComponent(cc.Toggle).isChecked = this.szGameRule.yuyin;
-        let chatNode = cc.find('gaoji/chat', this.szRuleNode);
-        if (chatNode) chatNode.getComponent(cc.Toggle).isChecked = (this.szGameRule.isChat !== false);
-        let huifangNode = cc.find('gaoji/huifang', this.szRuleNode);
-        if (huifangNode) huifangNode.getComponent(cc.Toggle).isChecked = (this.szGameRule.isReview !== false);
-        let fangzuobiNode = cc.find('gaoji/fangzuobi', this.szRuleNode);
-        if (fangzuobiNode) fangzuobiNode.getComponent(cc.Toggle).isChecked = this.szGameRule.fangzuobi;
+        /* 高级: 动态生成的多选项, 按规则回显 */
+        this._syncAdvancedToggles();
     },
 });

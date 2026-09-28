@@ -51,7 +51,7 @@
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
-      "x": 0.5,
+      "x": 0,
       "y": 0.5
     },
     "_trs": {
@@ -129,7 +129,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -9.5,
+        20.5,
         0,
         0,
         0,
@@ -448,7 +448,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        10,
+        40,
         -2.379999999999999,
         0,
         0,
@@ -576,6 +576,9 @@
       "b": 120,
       "a": 255
     },
+    "spacing": 10,
+    "paddingLeft": 0,
+    "paddingRight": 0,
     "_id": ""
   },
   {
