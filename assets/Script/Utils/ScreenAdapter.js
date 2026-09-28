@@ -27,6 +27,9 @@ let ScreenAdapter = cc.Class({
         _nLastWidth: 0,
         _nLastHeight: 0,
         _bSizeMonitorStopped: false,
+        // 用于 _forceSetWebViewFrameSize 的去重判断，防止 resize 回调死循环
+        _nLastForceWidth: 0,
+        _nLastForceHeight: 0,
 
         _nStandardScreenWidth: 1920,
         _nStandardScreenHeight: 1080,
@@ -211,21 +214,33 @@ let ScreenAdapter = cc.Class({
             let size = ScreenAdapter._getPhysicalSize();
             if (size.width <= 0 || size.height <= 0) return;
 
+            // 修复: 之前这里无条件调用 setFrameSize，而 setFrameSize 触发的引擎内部
+            // onResized 在部分 WebView(如 TP 钱包)里会被当成一次新的 resize 事件，
+            // 再次调用到 setResizeCallback -> _forceSetWebViewFrameSize -> setFrameSize
+            // ...形成死循环，最终 "Maximum call stack size exceeded"。
+            // 加上尺寸未变化时直接跳过的判断，从源头切断这个反复触发的链路。
+            if (size.width === ScreenAdapter._nLastForceWidth && size.height === ScreenAdapter._nLastForceHeight) {
+                return;
+            }
+            ScreenAdapter._nLastForceWidth = size.width;
+            ScreenAdapter._nLastForceHeight = size.height;
+
             cc.view.setFrameSize(size.width, size.height);
-            ScreenAdapter._updateCanvasCSSSize(size.width, size.height);
-        },
 
-        _updateCanvasCSSSize(w, h) {
-            let canvas = document.getElementById('GameCanvas');
-            if (!canvas) canvas = document.querySelector('canvas');
-            if (!canvas) return;
+            // 修复: TP 钱包等 WebView 里, 浏览器可视区域始终是竖屏形状(width<height)
+            // 且不会随手机物理转向而互换宽高。要让设计上是横屏的游戏正确显示,
+            // 必须依赖引擎自带的"设备方向不匹配时自动用 CSS rotate(90deg) 旋转
+            // canvas 容器"的机制 —— 这套机制内置了正确的触摸坐标换算, 不能自己另外
+            // 手写一套旋转, 否则会重现之前"点击位置和视觉位置对不上"的问题。
+            // 引擎判断要不要旋转是基于调用 setOrientation 那一刻的帧尺寸, 所以
+            // 每次 setFrameSize 换了新尺寸之后, 都要重新调用一次 setOrientation
+            // 让引擎用最新尺寸重新判断并应用/更新旋转。
+            cc.view.setOrientation(cc.macro.ORIENTATION_LANDSCAPE);
 
-            canvas.style.width = w + 'px';
-            canvas.style.height = h + 'px';
-            canvas.style.display = 'block';
-            canvas.style.position = 'absolute';
-            canvas.style.left = '0';
-            canvas.style.top = '0';
+            // 注意: 不再调用 _updateCanvasCSSSize() 手动设置 canvas 的 width/height。
+            // canvas 的尺寸和 transform 完全交给引擎自己管理(setFrameSize +
+            // setOrientation + 当前的 ResolutionPolicy 会自动算好), 我们的代码只
+            // 负责管外层容器的背景/铺满全屏, 不要跟引擎抢着改 canvas 本身。
         },
 
         _startWebViewSizeMonitor() {
@@ -266,36 +281,24 @@ let ScreenAdapter = cc.Class({
             if (!canvas) canvas = document.querySelector('canvas');
             if (!canvas) return;
 
+            // 修复: 引擎在把设计上的横屏游戏旋转到竖屏窗口时, 会对
+            // #Cocos2dGameContainer 设置 transform: rotate(90deg), 并通过
+            // margin-left = 帧高度 把旋转后跑到屏幕左侧之外的画面推回屏幕内,
+            // 同时把容器和 canvas 的 width/height 设成(交换后的)帧尺寸。
+            // 之前这里把容器的 margin 清零、width/height 设为 100%、overflow 设为
+            // hidden, 相当于把引擎的这些修正全部覆盖掉: 画面旋转后停留在屏幕左侧
+            // 之外(getBoundingClientRect().left = -409), 于是整屏只剩背景色。
+            // (另外 style-mobile.css 里也注明容器上不能设 overflow, 否则旋转后
+            // 子元素会被裁掉。)
+            // 因此这里对容器只设背景色, 尺寸/margin/transform/overflow 一律不碰,
+            // 对 canvas 也只设跟尺寸旋转无关的样式。
             let parent = canvas.parentElement;
             if (parent) {
-                parent.style.position = 'fixed';
-                parent.style.left = '0';
-                parent.style.top = '0';
-                parent.style.width = '100%';
-                parent.style.height = '100%';
-                parent.style.overflow = 'hidden';
                 parent.style.backgroundColor = '#000';
-                parent.style.margin = '0';
-                parent.style.padding = '0';
             }
-
-            let size = ScreenAdapter._getPhysicalSize();
 
             canvas.style.display = 'block';
             canvas.style.backgroundColor = '#000';
-            canvas.style.zIndex = '1';
-            canvas.style.margin = '0';
-            canvas.style.padding = '0';
-            canvas.style.transform = '';
-            canvas.style.transformOrigin = '';
-            canvas.style.position = 'absolute';
-            canvas.style.left = '0';
-            canvas.style.top = '0';
-
-            if (size.width > 0 && size.height > 0) {
-                canvas.style.width = size.width + 'px';
-                canvas.style.height = size.height + 'px';
-            }
         },
     },
 
@@ -334,8 +337,14 @@ let ScreenAdapter = cc.Class({
             ScreenAdapter._adjustCanvas();
 
             if (isWebView) {
-                // WebView: 设置横屏方向 + 启用 resizeWithBrowserSize
-                cc.view.resizeWithBrowserSize(true);
+                // WebView: 设置横屏方向。
+                // 修复: 不再启用 resizeWithBrowserSize(true)。引擎内置的这个开关会
+                // 监听浏览器 resize 事件并自行调用 setFrameSize，跟下面我们自己的
+                // setResizeCallback + _startWebViewSizeMonitor 各自独立地去改尺寸，
+                // 两条路径互相触发，在 TP 钱包这类 WebView 里会形成死循环导致
+                // "Maximum call stack size exceeded"。既然尺寸已经由我们自己的轮询
+                // 和 resize 回调统一管理(且都带了去重判断)，这里就不需要引擎再重复监听了。
+                cc.view.resizeWithBrowserSize(false);
                 cc.view.setOrientation(cc.macro.ORIENTATION_LANDSCAPE);
 
                 // 通过引擎 API 设置物理帧尺寸
@@ -365,7 +374,8 @@ let ScreenAdapter = cc.Class({
             cc.game.on(cc.game.EVENT_SHOW, function () {
                 if (ScreenAdapter._bSizeMonitorStopped) return;
                 if (ScreenAdapter._detectWebView()) {
-                    cc.view.resizeWithBrowserSize(true);
+                    // 修复: 同上，不再重新打开 resizeWithBrowserSize，避免和
+                    // 自管理的 resize 逻辑互相触发死循环。
                     cc.view.setOrientation(cc.macro.ORIENTATION_LANDSCAPE);
                     ScreenAdapter._adjustCanvas();
                     ScreenAdapter._forceSetWebViewFrameSize();
