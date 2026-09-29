@@ -1482,7 +1482,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 300,
-      "height": 257
+      "height": 203
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -2344,7 +2344,7 @@
         "__id__": 67
       }
     ],
-    "_active": true,
+    "_active": false,
     "_components": [],
     "_prefab": {
       "__id__": 70
@@ -2779,7 +2779,7 @@
       "ctor": "Float64Array",
       "array": [
         -117,
-        -176,
+        -122,
         0,
         0,
         0,
@@ -4293,7 +4293,7 @@
       "ctor": "Float64Array",
       "array": [
         -117,
-        -230,
+        -176,
         0,
         0,
         0,
@@ -4692,7 +4692,7 @@
     "_layoutSize": {
       "__type__": "cc.Size",
       "width": 300,
-      "height": 257
+      "height": 203
     },
     "_resize": 1,
     "_N$layoutType": 2,

@@ -3382,19 +3382,19 @@
       "__uuid__": "a13d58b5-0115-4598-a6f9-cfebbe0e46ed"
     },
     "_N$pressedSprite": {
-      "__uuid__": "e9ec654c-97a2-4787-9325-e6a10375219a"
+      "__uuid__": "a13d58b5-0115-4598-a6f9-cfebbe0e46ed"
     },
     "pressedSprite": {
-      "__uuid__": "e9ec654c-97a2-4787-9325-e6a10375219a"
+      "__uuid__": "a13d58b5-0115-4598-a6f9-cfebbe0e46ed"
     },
     "_N$hoverSprite": {
-      "__uuid__": "f0048c10-f03e-4c97-b9d3-3506e1d58952"
+      "__uuid__": "a13d58b5-0115-4598-a6f9-cfebbe0e46ed"
     },
     "hoverSprite": {
-      "__uuid__": "f0048c10-f03e-4c97-b9d3-3506e1d58952"
+      "__uuid__": "a13d58b5-0115-4598-a6f9-cfebbe0e46ed"
     },
     "_N$disabledSprite": {
-      "__uuid__": "29158224-f8dd-4661-a796-1ffab537140e"
+      "__uuid__": "a13d58b5-0115-4598-a6f9-cfebbe0e46ed"
     },
     "_N$target": {
       "__id__": 81
