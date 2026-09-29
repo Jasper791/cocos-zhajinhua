@@ -78,7 +78,7 @@ const SZ_ADVANCED_CONFIG = [
     { field: 'canTrust', label: '允许托管' },
     { field: 'canEnter', label: '中途进人' },
     { field: 'canWatch', label: '允许观战' },
-    { field: 'yuyin', label: '语音' },
+    // { field: 'yuyin', label: '语音' },
     { field: 'isChat', label: '聊天', defaultOn: true },
     { field: 'isReview', label: '牌局回放', defaultOn: true },
     // { field: 'fangzuobi', label: '防作弊' },
