@@ -16,7 +16,11 @@ cc.Class({
         broadcastNode: cc.Node,
         broadcastWidget: cc.Prefab,
 
-        walletAddressLabel: cc.Label
+        walletAddressLabel: cc.Label,
+
+        // 房卡手动刷新按钮（可选）：编辑器里拖一个节点进来就用它；
+        // 不拖则运行时自动在房卡余额右侧生成一个"刷新"按钮
+        refreshBtn: cc.Node
     },
 
     /**
@@ -177,6 +181,8 @@ cc.Class({
                 }, this);
             }
         }
+        // 房卡手动刷新按钮
+        this._setupRefreshBtn();
         console.log('[HALL] HallDialog.onLoad 全部执行成功 ✅');
     },
 
@@ -196,19 +202,91 @@ cc.Class({
         this.refreshRoomCardBalance();
     },
 
-    refreshRoomCardBalance: function () {
+    /**
+     * 向服务端拉取最新房卡余额
+     * @param {boolean} isManual 是否为玩家手动点击刷新（手动时给出结果提示）
+     */
+    refreshRoomCardBalance: function (isManual) {
         Global.API.hall.getRoomCardBalanceRequest(function (res) {
             if (!cc.isValid(this)) { return; } // 响应回来时大厅可能已被销毁
             let balance = Global.UserModel.parseRoomCardBalance(res);
             if (isNaN(balance)) {
                 console.warn('[HALL] 房卡余额响应无法解析:', res);
+                if (isManual === true) { Global.DialogManager.addTipDialog("刷新失败，请稍后重试"); }
                 return;
             }
             if (Number(Global.UserModel.roomCard) !== balance) {
                 Global.UserModel.setProperties({ roomCard: balance });
                 this.updatePlayerInfo();
+                if (isManual === true) { Global.DialogManager.addTipDialog("房卡已更新：" + balance); }
+            } else if (isManual === true) {
+                Global.DialogManager.addTipDialog("房卡余额已是最新");
             }
         }.bind(this));
+    },
+
+    /**
+     * 初始化房卡刷新按钮：
+     * - 编辑器已指定 refreshBtn 则直接绑定；
+     * - 否则在 scoreText 同级下自动创建一个"刷新"按钮，紧贴余额右侧。
+     */
+    _setupRefreshBtn: function () {
+        if (this._refreshBtnBound) { return; } // onLoad 可能重入，避免重复绑定
+        this._refreshBtnBound = true;
+
+        if (!this.refreshBtn) {
+            if (!this.scoreText || !this.scoreText.node || !this.scoreText.node.parent) { return; }
+            let scoreNode = this.scoreText.node;
+
+            let btnNode = new cc.Node('refreshRoomCardBtn');
+            btnNode.setContentSize(72, 40);
+
+            let labelNode = new cc.Node('label');
+            labelNode.color = scoreNode.color.clone(); // 跟余额文字同色
+            let label = labelNode.addComponent(cc.Label);
+            label.string = '刷新';
+            label.fontSize = 24;
+            label.lineHeight = 30;
+            labelNode.parent = btnNode;
+
+            btnNode.parent = scoreNode.parent;
+            this.refreshBtn = btnNode;
+            this._autoRefreshBtn = true;
+        }
+
+        let btn = this.refreshBtn.getComponent(cc.Button);
+        if (!btn) {
+            btn = this.refreshBtn.addComponent(cc.Button);
+            btn.transition = cc.Button.Transition.SCALE;
+            btn.zoomScale = 0.9;
+        }
+        this.refreshBtn.on('click', function () {
+            Global.AudioManager.playCommonSoundClickButton();
+            this._doManualRefresh();
+        }, this);
+
+        this._layoutRefreshBtn();
+    },
+
+    // 自动生成的按钮：跟随余额文字宽度，放在其右侧
+    _layoutRefreshBtn: function () {
+        if (!this._autoRefreshBtn || !this.refreshBtn || !this.scoreText) { return; }
+        let scoreNode = this.scoreText.node;
+        try { this.scoreText._forceUpdateRenderData(true); } catch (e) { }
+        let right = scoreNode.x + scoreNode.width * (1 - scoreNode.anchorX);
+        let btn = this.refreshBtn;
+        btn.setPosition(right + 12 + btn.width * btn.anchorX, scoreNode.y);
+    },
+
+    // 手动刷新（带 2 秒冷却，防止连点刷接口）
+    _doManualRefresh: function () {
+        if (this._refreshing) {
+            Global.DialogManager.addTipDialog("刷新太频繁，请稍后再试");
+            return;
+        }
+        this._refreshing = true;
+        this.scheduleOnce(function () { this._refreshing = false; }, 2);
+        this.refreshRoomCardBalance(true);
     },
 
     onDestroy: function () {
@@ -373,7 +451,10 @@ cc.Class({
 
         this.inviteBtn.active = Global.UserModel.inviteMsg.length > 0;
 
-        this.walletAddressLabel.string = maskWalletAddress(Global.UserModel.account, 4, 4)
+        this.walletAddressLabel.string = maskWalletAddress(Global.UserModel.account, 4, 4);
+
+        // 余额文字宽度可能变化，重新摆放刷新按钮
+        this._layoutRefreshBtn();
     },
 
     checkJoinRoom: function () {
@@ -443,6 +524,9 @@ cc.Class({
                 break;
             case 'exchangeRecord':
                 Global.DialogManager.createDialog('UI/Card/ExchangeRecordDialog');
+                break;
+            case 'refreshCard':
+                this._doManualRefresh();
                 break;
         }
     }
