@@ -108,6 +108,52 @@ NetworkLogic.reconnection = function (cb) {
     }
 };
 
+// ===================== [新增-找回房间] BEGIN =====================
+// 登录进入大厅后, 找回"已扣房卡但客户端没进房"的房间
+// 流程: getMyLastCreatedRoom -> found=true -> joinRoomRequest(roomCode)
+//       -> 服务端推 SelfEntryRoomPush -> HallDialog 收到后 GameHelper.enterGame 进牌桌
+// 约束:
+//   1. 仅在登录后(LoginDialog.enterGame)调用一次, 不要放进 HallDialog.onLoad,
+//      否则从牌桌主动返回大厅时会被强制拉回刚离开的房间
+//   2. 必须在 HallDialog 创建完成后调用(SelfEntryRoomPush 监听在其 onLoad 中注册)
+//   3. found=false / 查询失败 / join 失败 一律静默, 不弹窗
+NetworkLogic._recovering = false;
+
+NetworkLogic.tryRecoverLastRoom = function () {
+    if (NetworkLogic._recovering) return;
+    // 已在房间内(登录数据带 roomID, 由 HallDialog.checkJoinRoom 处理)则不需要找回
+    try {
+        if (Global.UserModel && Global.UserModel.isInRoom()) return;
+    } catch (e) {}
+
+    let api = Global.API && Global.API.hall;
+    if (!api) return;
+
+    NetworkLogic._recovering = true;
+    let done = function () { NetworkLogic._recovering = false; };
+
+    api.getMyLastCreatedRoomRequest(function (res) {
+        let d = (res && res.data) || res || {};
+        if (!d.found || !d.flow || !d.flow.roomCode) {
+            return done();                                  // found=false 是常态, 静默
+        }
+        console.log('[NetworkLogic] 找回房间 roomCode=' + d.flow.roomCode);
+        // 与 HallDialog.checkJoinRoom 写法保持一致
+        Global.DialogManager.addLoadingCircle(1);
+        api.joinRoomRequest(d.flow.roomCode, function () {
+            done();
+        }, function (err) {
+            console.warn('[NetworkLogic] 找回房间失败', err && err.code);
+            Global.DialogManager.removeLoadingCircle();     // 静默失败
+            done();
+        });
+    }, function (err) {
+        console.warn('[NetworkLogic] 查询最近房间失败', err && err.code);
+        done();
+    });
+};
+// ===================== [新增-找回房间] END =======================
+
 NetworkLogic.messageCallbackHandler = function (router, data) {
     if (router === 'PopDialogContentPush') {
         if (!!Global.Code[data.code]) {

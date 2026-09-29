@@ -114,8 +114,24 @@ cc.Class({
 
         this._setupLayout();
 
+        // 防止 Toggle/Background/checkmark 上残留的 cc.Button / cc.Toggle
+        // 组件抢先截获触摸事件并 stopPropagation, 导致点击图标区域无反应
+        // (点文字正常是因为 Label 节点上没有这类组件, 事件能正常冒泡到根节点)
+        this._disableChildTouchComponents(this.toggle);
+        this._disableChildTouchComponents(this.checkmark);
+
         // 整个根节点都可点击
         this.node.on(cc.Node.EventType.TOUCH_END, this.ToggleState, this);
+    },
+
+    // 关闭指定节点及其所有子节点上的 cc.Button / cc.Toggle, 避免它们拦截触摸事件
+    _disableChildTouchComponents (node) {
+        if (!node) { return; }
+        const btn = node.getComponent(cc.Button);
+        if (btn) { btn.interactable = false; }
+        const tgl = node.getComponent(cc.Toggle);
+        if (tgl) { tgl.interactable = false; }
+        node.children.forEach((child) => this._disableChildTouchComponents(child));
     },
 
     start () {

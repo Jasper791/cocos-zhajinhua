@@ -272,6 +272,7 @@ cc.Class({
                 let gameRule = {};
                 if (this.gameType == Global.Enum.gameType.SZ) {
                     gameRule = this.szGameRule;
+                    this._collectAdvancedToggles();
                 } else {
                     Global.DialogManager.addTipDialog("请先选择正确的游戏分类");
                     return;
@@ -287,6 +288,15 @@ cc.Class({
                 }
                 break;
         }
+    },
+
+    /* 把每个高级 checkbox 的当前勾选状态写进 szGameRule (提交前调用) */
+    _collectAdvancedToggles: function () {
+        if (!this._advToggles) { return; }
+        SZ_ADVANCED_CONFIG.forEach(function (cfg) {
+            let ck = this._advToggles[cfg.field];
+            if (ck) { this.szGameRule[cfg.field] = ck.GetState(); }
+        }, this);
     },
 
     /*
@@ -465,11 +475,26 @@ cc.Class({
             }
         });
 
+        // 容器没有任何布局组件时补一个横向布局兜底;
+        // 已有 cc.Layout 或自定义换行脚本 FlowLayoutAutoHeight 时都沿用现有的, 不要重复叠加,
+        // 否则叠加的 cc.Layout(不换行) 会把 FlowLayoutAutoHeight 算好的换行位置覆盖掉
+        let layout = contentNode.getComponent(cc.Layout);
+        let flowLayout = contentNode.getComponent('FlowLayoutAutoHeight');
+        if (!layout && !flowLayout) {
+            layout = contentNode.addComponent(cc.Layout);
+            layout.type = cc.Layout.Type.HORIZONTAL;
+            layout.resizeMode = cc.Layout.ResizeMode.NONE;
+            layout.horizontalDirection = cc.Layout.HorizontalDirection.LEFT_TO_RIGHT;
+            layout.spacingX = 20;
+        }
 
         SZ_ADVANCED_CONFIG.forEach(function (cfg) {
             let node = cc.instantiate(self.checkBoxPrefab);
             node.name = 'chk_' + cfg.field;
             node.parent = contentNode;   // 设置 parent 后 CustomCheckBox.onLoad 已执行
+            // 注意: parent 赋值这一刻会触发 FlowLayoutAutoHeight 的 CHILD_ADDED 自动刷新,
+            // 但此时 SetString 还没调用, 节点宽度还是默认值, 那次自动刷新的结果不准,
+            // 所以下面全部生成完之后还要再手动调用一次 refreshLayout() 才是最终正确的排版
 
             let ck = node.getComponent('CustomCheckBox');
             if (!ck) {
@@ -483,6 +508,13 @@ cc.Class({
             };
             self._advToggles[cfg.field] = ck;
         });
+
+        // 生成完立即重新排版, 不等下一帧, 避免首次打开弹窗时还是错位的一行
+        if (layout) {
+            layout.updateLayout();
+        } else if (flowLayout) {
+            flowLayout.refreshLayout();
+        }
     },
 
     /* 按当前 szGameRule 刷新每个 checkbox 的勾选态 */
