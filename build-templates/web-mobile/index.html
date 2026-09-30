@@ -61,25 +61,25 @@
       var done = false;
 
       // 平滑退出启动页：进度补满 -> 画布淡入 -> 启动页淡出并移除
-      window.hideSplash = function () {
-        if (done) return;
-        done = true;
-        var bar = splash.querySelector('.progress-bar span');
-        if (bar) bar.style.width = '100%';
-        // 至少展示 0.8s，避免加载太快时一闪而过
-        var wait = Math.max(0, 800 - (Date.now() - t0)) + 250;
-        setTimeout(function () {
-          canvas.classList.add('ready');
-          splash.classList.add('hide');
-          setTimeout(function () { splash.remove(); }, 700);
-        }, wait);
-      };
+      // window.hideSplash = function () {
+      //   if (done) return;
+      //   done = true;
+      //   var bar = splash.querySelector('.progress-bar span');
+      //   if (bar) bar.style.width = '100%';
+      //   // 至少展示 0.8s，避免加载太快时一闪而过
+      //   var wait = Math.max(0, 800 - (Date.now() - t0)) + 250;
+      //   setTimeout(function () {
+      //     canvas.classList.add('ready');
+      //     splash.classList.add('hide');
+      //     setTimeout(function () { splash.remove(); }, 700);
+      //   }, wait);
+      // };
 
       // 兼容：如果 main.js 仍然用 splash.style.display = 'none' 隐藏启动页，
       // 也能保证画布正常显示（不会黑屏）
-      if (window.MutationObserver) {
+      if (window && window.MutationObserver) {
         new MutationObserver(function (_, ob) {
-          if (splash.style.display === 'none') {
+          if (splash && splash.style.display === 'none') {
             canvas.classList.add('ready');
             done = true;
             ob.disconnect();
