@@ -570,6 +570,17 @@ api.joinRoomRequest = function (joinRoomID, cbRouter, cbFail){
     Global.NetworkManager.send(router, requestData, cbRouter || 'JoinRoomResponse', cbFail);
 };
 
+// ===================== [新增-找回房间] BEGIN =====================
+// 查询最近一次创建的房间(t_room_game_flow 扣卡流水, 30分钟窗口)
+// 用途: 刷新页面后新 ws session 没有 roomID, 但房间仍在服务端内存中, 据此找回
+// 响应: {code:0, data:{found:true, flow:{roomCode, gameType, ...}}} 或 {found:false}
+// 注意: 不传 cbFail 时, 请求失败会由 NetworkManager 自动弹提示框, 调用方需传 cbFail 以静默处理
+api.getMyLastCreatedRoomRequest = function (cbSuccess, cbFail) {
+    let router = 'game.unionHandler.getMyLastCreatedRoom';
+    Global.NetworkManager.send(router, {}, cbSuccess, cbFail);
+};
+// ===================== [新增-找回房间] END =======================
+
 // 查房卡余额
 api.getRoomCardBalanceRequest = function (cbRouter) {
     let router = 'game.unionHandler.getRoomCardBalance';

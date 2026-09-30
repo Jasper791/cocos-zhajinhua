@@ -248,6 +248,12 @@ cc.Class({
     enterGame: function () {
         Global.DialogManager.createDialog('UI/Hall/HallDialog', {lastDialog: "login"}, function () {
             Global.DialogManager.destroyDialog(this);
+            // [新增-找回房间] 大厅创建完成后, 尝试找回已扣卡但未进入的房间
+            // 注意: 此处 this 已销毁, 只能调用全局对象
+            // TODO: Global.NetworkLogic 为推测的挂载名, 请按工程实际挂载名调整
+            if (Global.NetworkLogic && Global.NetworkLogic.tryRecoverLastRoom) {
+                Global.NetworkLogic.tryRecoverLastRoom();
+            }
         }.bind(this));
     },
 
