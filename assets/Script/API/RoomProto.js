@@ -34,14 +34,22 @@ proto.USER_RECONNECT_NOTIFY            = 312; // 玩家断线重连
 proto.USER_RECONNECT_PUSH              = 412;
 
 proto.ASK_FOR_DISMISS_NOTIFY           = 313; // 玩家请求解散房间
-proto.ASK_FOR_DISMISS_PUSH             = 413;
+proto.ASK_FOR_DISMISS_PUSH             = 413; // tm=剩余秒数; onlineArr/scoreArr 为真实值; chairIDArr 元素只有 true/null
 
 proto.GAME_END_PUSH                    = 414; // 最终结果推送
 
 proto.SORRY_I_WILL_WIN_NOTIFY          = 415; // 对不起，这局我要赢
 
 proto.ASK_FOR_DISMISS_STATUS_NOTIFY    = 316; // 获取当前请求解散状态
-proto.ASK_FOR_DISMISS_STATUS_PUSH      = 416;
+proto.ASK_FOR_DISMISS_STATUS_PUSH      = 416; // 解散投票结果推送(投票结束时广播,成功失败都推)。注意: 旧版 316 查询的回复也复用了 416, 新版 data 里带 result
+
+// 416 的 result 枚举 (2 保留未使用, 不要写 case)
+proto.dismissResultEnum = {
+    ALL_AGREE:        1, // 全员在线且全员同意 -> 已解散
+    TIMEOUT_AGREE:    3, // 30s 到期, 多数同意 -> 已解散
+    REJECTED:         4, // 有在线玩家明确拒绝 -> 未解散
+    NOT_ENOUGH_AGREE: 5, // 30s 到期同意票不足 -> 未解散
+};
 
 proto.GET_ROOM_SHOW_USER_INFO_NOTIFY   = 317; // 获取房间需要显示的玩家信息通知
 proto.GET_ROOM_SHOW_USER_INFO_PUSH     = 417; // 获取房间需要显示的玩家信息推送
@@ -291,12 +299,17 @@ proto.getAskDismissStatusNotifyData = function() {
     };
 };
 
-proto.getAskDismissStatusPushData = function(isOnDismiss) {
+// 416 解散投票结果。result=4 时 askChairId 为拒绝者, agreeCnt 恒为 0
+proto.getAskDismissStatusPushData = function(result, agreeCnt, totalCnt, onlineArr, askChairId) {
     return {
         type: this.ASK_FOR_DISMISS_STATUS_PUSH,
-        data: { 
-			isOnDismiss: isOnDismiss
-		}
+        data: {
+            result: result,
+            agreeCnt: agreeCnt,
+            totalCnt: totalCnt,
+            onlineArr: onlineArr,
+            askChairId: askChairId,
+        }
     };
 };
 
