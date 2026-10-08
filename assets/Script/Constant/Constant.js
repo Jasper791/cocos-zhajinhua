@@ -1,10 +1,12 @@
 let enumeration = require('../Constant/enumeration');
 let DEBUG = false;
-const isProduct = false
+const isProduct = false;
+// 测试版本
 const testWsUrl = 'wss://ws-connector-pre.richmanstudios.com'
 const testHttpUrl = 'https://gate-api-pre.richmanstudios.com'
-const prodWsUrl = ''
-const prodHttpUrl = ''
+// 正式发布版本
+const prodWsUrl = 'wss://ws-connector.richmanstudios.com'
+const prodHttpUrl = 'https://gate-api.richmanstudios.com'
 // 网页发布版本
 let WEB_PRODUCTION = false;
 module.exports = {
