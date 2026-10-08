@@ -11,11 +11,14 @@ cc.Class({
 	onLoad: function () {
 		this.curIndex = 0;
 		this.list = this.dialogParameters.list;
+		// 总局数：优先用外部传入的 totalRound，没有就用 list 长度
+		this.totalRound = this.dialogParameters.totalRound || this.list.length;
 		this.refrushLayout();
 	},
 
 	refrushLayout: function () {
-		this.bureau.string = this.curIndex + 1;
+		// 显示 "当前局/总局数"，例如 1/6
+		this.bureau.string = (this.curIndex + 1) + '/' + this.totalRound;
 		let dataArray = this.list[this.curIndex];
 		for (let node of this.layout.children) {
 			node.destroy();
