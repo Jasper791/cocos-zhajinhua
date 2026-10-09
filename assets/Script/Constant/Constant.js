@@ -1,6 +1,6 @@
 let enumeration = require('../Constant/enumeration');
 let DEBUG = false;
-const isProduct = false;
+const isProduct = true;
 // 测试版本
 const testWsUrl = 'wss://ws-connector-pre.richmanstudios.com'
 const testHttpUrl = 'https://gate-api-pre.richmanstudios.com'
@@ -31,14 +31,14 @@ module.exports = {
     serverAddressArr: [
         {
             name: "本机服务器",
-            gateServerAddress: "https://gate-api-pre.richmanstudios.com",
-            wsServerAddress: "wss://ws-connector-pre.richmanstudios.com",
+            gateServerAddress: isProduct ? prodHttpUrl : testHttpUrl,
+            wsServerAddress: isProduct ? prodWsUrl : testWsUrl,
             useConstantWS: true
         },
         {
             name: "远程测试服",
-            gateServerAddress: "https://gate-api-pre.richmanstudios.com",
-            wsServerAddress: "wss://ws-connector-pre.richmanstudios.com",
+            gateServerAddress: isProduct ? prodHttpUrl : testHttpUrl,
+            wsServerAddress: isProduct ? prodWsUrl : testWsUrl,
             useConstantWS: true
         }
     ],
