@@ -24,19 +24,19 @@ cc.Class({
             return;
         }
 
-        const blockNumber = exchangeRecord.blockNumber !== undefined ? exchangeRecord.blockNumber : (exchangeRecord.block_number !== undefined ? exchangeRecord.block_number : 0);
-        const status = exchangeRecord.status !== undefined ? exchangeRecord.status : 0;
-        const cardCost = exchangeRecord.tokenAmountDisplay !== undefined ? exchangeRecord.tokenAmountDisplay : (exchangeRecord.token_amount_display !== undefined ? exchangeRecord.token_amount_display : (exchangeRecord.amountDisplay !== undefined ? exchangeRecord.amountDisplay : 0));
-        const tokenNum = exchangeRecord.tokenAmount !== undefined ? exchangeRecord.tokenAmount : (exchangeRecord.token_amount !== undefined ? exchangeRecord.token_amount : 0);
+        const blockNumber = exchangeRecord.blockNumber|| exchangeRecord.block_number || 0;
+        const status =  exchangeRecord.status || 0;
+        const cardNum = exchangeRecord.tokenAmountDisplay || exchangeRecord.token_amount_display  ||exchangeRecord.amountDisplay|| exchangeRecord.amountDisplay || 0;
+        const tokenNum = exchangeRecord.amountDisplay || exchangeRecord.amount_display;
 
-        if (cardCost === undefined || tokenNum === undefined || blockNumber === undefined) {
+        if (cardNum === undefined || tokenNum === undefined || blockNumber === undefined) {
             cc.warn('[ExchangeRecordItemWidgetCtrl] initWidget called with exchangeRecord missing required fields:', exchangeRecord);
             this.exchangeRecord = null;
             return;
         }
 
         if (this.cardCount) {
-            this.cardCount.string = `${this.formatNumber(cardCost)}`;
+            this.cardCount.string = `${this.formatNumber(cardNum)}`;
         }
 
         if (this.paymentToken) {

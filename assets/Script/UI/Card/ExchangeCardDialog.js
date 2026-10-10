@@ -343,6 +343,11 @@ cc.Class({
 		var tokenAmount = ethers.utils.parseUnits(displayAmount.toString(), decimals);
 
 		var valid = await this._checkTokenBalance(tokenAmount);
+		if (valid === null) {
+			// 切链失败 / 合约不存在 / 查询出错, 提示已在 _checkTokenBalance 内弹出
+			this.disableBuyButtonTemporarily(false);
+			return;
+		}
 		if (!valid) {
 			Global.DialogManager.addTipDialog('代币余额不足');
 			this.disableBuyButtonTemporarily(false);
@@ -368,8 +373,61 @@ cc.Class({
 	},
 
 	/*
+	 * 确保钱包当前在目标链上:
+	 *   - 已在目标链: 直接返回
+	 *   - 不在: 请求 wallet_switchEthereumChain 切换
+	 *   - 钱包里没有该链(错误码 4902): 用配置里的 rpcUrl 请求 wallet_addEthereumChain 添加
+	 * 注意: 必须在创建 Web3Provider 之前调用, 切链后需要重新 new Provider(ethers v5 会缓存网络)
+	 */
+	_ensureChain: async function () {
+		var cfg = this.selectedTokenConfig;
+		if (!cfg || !cfg.chainId) { return; }
+
+		var targetChainId = '0x' + Number(cfg.chainId).toString(16);
+		var current = await window.ethereum.request({ method: 'eth_chainId' });
+		if (String(current).toLowerCase() === targetChainId.toLowerCase()) { return; }
+
+		console.log('[ExchangeCardDialog] 当前链:', current, ', 目标链:', targetChainId, ', 请求切换...');
+		try {
+			await window.ethereum.request({
+				method: 'wallet_switchEthereumChain',
+				params: [{ chainId: targetChainId }],
+			});
+		} catch (err) {
+			var code = err && (err.code !== undefined ? err.code :
+				(err.data && err.data.originalError ? err.data.originalError.code : undefined));
+			if (code === 4902) {
+				if (!cfg.rpcUrl) { throw new Error('钱包未添加该链, 且配置缺少 rpcUrl'); }
+				console.log('[ExchangeCardDialog] 钱包未添加该链, 请求添加:', cfg.chainName);
+				await window.ethereum.request({
+					method: 'wallet_addEthereumChain',
+					params: [{
+						chainId: targetChainId,
+						chainName: cfg.chainName,
+						rpcUrls: [cfg.rpcUrl],
+						nativeCurrency: {
+							name: cfg.chainSymbol || 'ETH',
+							symbol: cfg.chainSymbol || 'ETH',
+							decimals: 18,
+						},
+					}],
+				});
+			} else {
+				throw err; // 4001 = 用户拒绝切换
+			}
+		}
+
+		// 再确认一次是否真的切过去了
+		var after = await window.ethereum.request({ method: 'eth_chainId' });
+		if (String(after).toLowerCase() !== targetChainId.toLowerCase()) {
+			throw new Error('未能切换到目标链: ' + cfg.chainName);
+		}
+	},
+
+	/*
 	 * 检查钱包余额
 	 * @param needAmount 已转换为最小单位(wei)的需求数量
+	 * @return true=余额足够, false=余额不足, null=检查过程出错(已弹提示, 调用方直接中止即可)
 	 */
 	_checkTokenBalance: async function (needAmount) {
 		try {
@@ -377,7 +435,24 @@ cc.Class({
 				console.error('[ExchangeCardDialog] 未选择代币');
 				return false;
 			}
+			if (!window.ethereum) {
+				Global.DialogManager.addTipDialog('未检测到 MetaMask 钱包, 请先安装');
+				return null;
+			}
 			await ensureEthersLoaded();
+
+			// ✅ 先确保钱包在目标链上, 再创建 provider
+			try {
+				await this._ensureChain();
+			} catch (chainErr) {
+				console.error('[ExchangeCardDialog] 切换链失败:', chainErr, chainErr && chainErr.message ? chainErr.message : chainErr);
+				if (chainErr && chainErr.code === 4001) {
+					Global.DialogManager.addTipDialog('已取消切换网络');
+				} else {
+					Global.DialogManager.addTipDialog('请先将钱包切换到 ' + this.selectedTokenConfig.chainName + ' 网络');
+				}
+				return null;
+			}
 
 			var provider = new ethers.providers.Web3Provider(window.ethereum);
 			var signer = provider.getSigner();
@@ -392,6 +467,13 @@ cc.Class({
 				balance = await provider.getBalance(walletAddress);
 				console.log('[ExchangeCardDialog] 钱包原生币余额:', ethers.utils.formatEther(balance));
 			} else {
+				// 目标地址在当前链上没有合约代码时, balanceOf 会返回 0x 并抛 CALL_EXCEPTION, 这里提前识别
+				var code = await provider.getCode(tokenAddress);
+				if (!code || code === '0x') {
+					console.error('[ExchangeCardDialog] 当前链上不存在该代币合约, 请检查 tokenAddress / chainId 配置:', tokenAddress);
+					Global.DialogManager.addTipDialog('代币合约在当前网络不存在, 请检查网络或联系客服');
+					return null;
+				}
 				var erc20ABI = ['function balanceOf(address owner) view returns (uint256)'];
 				var tokenContract = new ethers.Contract(tokenAddress, erc20ABI, provider);
 				balance = await tokenContract.balanceOf(walletAddress);
@@ -406,8 +488,9 @@ cc.Class({
 			}
 			return true;
 		} catch (e) {
-			console.error('[ExchangeCardDialog] 检查余额失败:', e && e.message ? e.message : e);
-			return false;
+			console.error('[ExchangeCardDialog] 检查余额失败:', e, e && e.message ? e.message : e);
+			Global.DialogManager.addTipDialog('查询余额失败, 请检查钱包网络后重试');
+			return null;
 		}
 	},
 
@@ -438,10 +521,13 @@ cc.Class({
 		try {
 			await ensureEthersLoaded();
 
+			// ✅ 确保钱包在目标链上(用户可能在余额检查之后又手动切了链)
+			await this._ensureChain();
+
 			var provider = new ethers.providers.Web3Provider(window.ethereum);
 			var signer = provider.getSigner();
 			var walletAddress = await signer.getAddress();
-			console.log('[ExchangeCardDialog] 切换/确认钱包地址:', walletAddress);
+			console.log('[ExchangeCardDialog] 确认钱包地址:', walletAddress);
 
 			var tokensPerRoomCard = fractionToNumber(this.selectedTokenConfig.roomcardPerToken) || 1;
 			var totalTokens = (buyCount * tokensPerRoomCard).toString();
@@ -457,7 +543,7 @@ cc.Class({
 
 			if (!isNative) {
 				console.log('[ExchangeCardDialog] [步骤1/2] 检查代币授权...');
-				var isApproved = await this._checkTokenAllowance(signer, walletAddress, tokenAddress, contractAddress, adjustedTokenAmount);
+				var isApproved = await this._checkTokenAllowance(signer, walletAddress, tokenAddress, contractAddress, adjustedTokenAmount, decimals);
 				if (!isApproved) {
 					console.log('[ExchangeCardDialog] [步骤2/2] 授权不足, 发起代币授权...');
 					await this._approveToken(signer, tokenAddress, contractAddress, adjustedTokenAmount);
@@ -478,9 +564,9 @@ cc.Class({
 
 			this._notifyExchangeSuccess(buyCount, txHash);
 		} catch (error) {
-			console.error('[ExchangeCardDialog] 合约调用失败:', error && error.message ? error.message : error);
+			console.error('[ExchangeCardDialog] 合约调用失败:',error, error && error.message ? error.message : error);
 			if (error && error.code === 4001) {
-				Global.DialogManager.addTipDialog('已取消交易签名');
+				Global.DialogManager.addTipDialog('已取消交易签名/切换网络');
 			} else if (error && error.message && error.message.indexOf('insufficient funds') !== -1) {
 				Global.DialogManager.addTipDialog('账户余额不足');
 			} else {
@@ -490,12 +576,12 @@ cc.Class({
 		}
 	},
 
-	_checkTokenAllowance: async function (signer, owner, tokenAddress, spender, amount) {
+	_checkTokenAllowance: async function (signer, owner, tokenAddress, spender, amount, decimals) {
 		try {
 			var erc20ABI = ['function allowance(address owner, address spender) view returns (uint256)'];
 			var tokenContract = new ethers.Contract(tokenAddress, erc20ABI, signer);
 			var allowance = await tokenContract.allowance(owner, spender);
-			console.log('[ExchangeCardDialog] 当前授权额度:', ethers.utils.formatUnits(allowance, 18));
+			console.log('[ExchangeCardDialog] 当前授权额度:', ethers.utils.formatUnits(allowance, decimals || 18));
 			return allowance.gte(amount);
 		} catch (e) {
 			console.warn('[ExchangeCardDialog] 检查授权失败:', e && e.message ? e.message : e);

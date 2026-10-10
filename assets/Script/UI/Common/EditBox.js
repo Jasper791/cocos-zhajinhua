@@ -5,6 +5,13 @@ cc.Class({
         editBox: {
             default: null,
             type: cc.EditBox
+        },
+
+        // 如果修复后仍有重影（个别浏览器引擎没有隐藏 Label），勾选此项：
+        // 编辑期间把 Label 透明度设为 0，编辑结束后恢复
+        hideLabelWhileEditing: {
+            default: false,
+            tooltip: '编辑期间隐藏 TEXT_LABEL，避免与原生 input 重影'
         }
     },
 
@@ -12,75 +19,45 @@ cc.Class({
         if (!this.editBox) {
             this.editBox = this.getComponent(cc.EditBox);
         }
-        if (!this.editBox) {
-            console.log('[EditBoxFix] 未找到 EditBox 组件！');
-            return;
-        }
+        if (!this.editBox) return;
 
-        // 确保绑定
+        // 确保 textLabel 已绑定（只做绑定，不改显示状态）
         if (!this.editBox.textLabel) {
             const textNode = this.node.getChildByName('TEXT_LABEL');
             if (textNode) {
                 this.editBox.textLabel = textNode.getComponent(cc.Label);
-                console.log('[EditBoxFix] 手动绑定 TEXT_LABEL 成功');
-            } else {
-                console.log('[EditBoxFix] 未找到 TEXT_LABEL 子节点！');
             }
         }
 
-        console.log('[EditBoxFix] textLabel exists:', !!this.editBox.textLabel);
-        if (this.editBox.textLabel) {
-            console.log('[EditBoxFix] 初始 node active:', this.editBox.textLabel.node.active);
-            console.log('[EditBoxFix] 初始 node opacity:', this.editBox.textLabel.node.opacity);
+        if (this.hideLabelWhileEditing) {
+            this.editBox.node.on('editing-did-began', this.onFocus, this);
         }
-
-        // 绑定事件
-        this.editBox.node.on('editing-did-began', this.onFocus, this);
-        this.editBox.node.on('text-changed', this.onTextChange, this);
         this.editBox.node.on('editing-did-ended', this.onBlur, this);
+    },
 
-        // 初始化就强制显示
-        this.forceShowLabel();
+    onDestroy () {
+        if (this.editBox && this.editBox.node && this.editBox.node.isValid) {
+            this.editBox.node.off('editing-did-began', this.onFocus, this);
+            this.editBox.node.off('editing-did-ended', this.onBlur, this);
+        }
     },
 
     onFocus () {
-        console.log('[EditBoxFix] 输入开始 - 强制显示 Label');
-        this.forceShowLabel();
-    },
-
-    onTextChange () {
-        if (this.editBox.textLabel) {
-            this.editBox.textLabel.string = this.editBox.string;
+        const label = this.editBox && this.editBox.textLabel;
+        if (label) {
+            label.node.opacity = 0;
         }
-        console.log('[EditBoxFix] 输入变化 - 当前内容:', this.editBox.string);
-        this.forceShowLabel();
     },
 
     onBlur () {
-        if (this.editBox.textLabel) {
-            this.editBox.textLabel.string = this.editBox.string;
-        }
-        console.log('[EditBoxFix] 输入结束 - 最终内容:', this.editBox.string);
-    },
-
-    forceShowLabel () {
-        if (!this.editBox.textLabel) return;
-        
-        // 双重保险：同时设节点和组件
-        this.editBox.textLabel.node.active = true;
-        this.editBox.textLabel.node.opacity = 255;
-        this.editBox.textLabel.enabled = true;
-
-        console.log('[EditBoxFix] 强制设置后 - active:', this.editBox.textLabel.node.active, 
-                    'opacity:', this.editBox.textLabel.node.opacity);
-
-        // 防止被引擎内部代码覆盖，延迟再设一次
+        // 编辑结束后再恢复显示，此时 HTML input 已移除，不会重影
         this.scheduleOnce(() => {
-            if (this.editBox && this.editBox.textLabel) {
-                this.editBox.textLabel.node.active = true;
-                this.editBox.textLabel.node.opacity = 255;
-                console.log('[EditBoxFix] 延迟二次确认 - active:', this.editBox.textLabel.node.active);
-            }
+            const label = this.editBox && this.editBox.textLabel;
+            if (!label || !label.node.isValid) return;
+            label.string = this.editBox.string;
+            label.node.active = true;
+            label.node.opacity = 255;
+            label.enabled = true;
         }, 0);
     }
 });
